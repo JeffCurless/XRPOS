@@ -1,0 +1,66 @@
+;
+; MIT License with Commons Clause
+;
+; Copyright (c) 2026 Jeff Curless
+;
+; Required Notice: Copyright (c) 2026 Jeff Curless.
+;
+; This software is licensed under the MIT License, subject to the Commons Clause
+; License Condition v1.0. You may use, copy, modify, and distribute this software,
+; but you may not sell the software itself, offer it as a paid service, or use it
+; in a product or service whose value derives substantially from the software
+; without prior written permission from the copyright holder.
+;
+; quadrature.pio — x4 quadrature decoder, one state machine per encoder.
+;
+; X holds the signed count.  OSR remembers the previous A/B sample.  Each
+; pass builds a 4-bit index (prev_BA << 2) | cur_BA in ISR and jumps through
+; the 16-entry table with `mov pc, isr`, which is why the program must sit at
+; offset 0 (.origin 0).  Same scheme as XRPLib's encoder.py.
+;
+; With s = (B << 1) | A, the sequence 0 -> 2 -> 3 -> 1 -> 0 counts up.  On the
+; XRP Beta that is the direction the wheel turns for positive motor effort
+; (before the per-motor flip), verified on hardware.
+; Invalid (two-bit) transitions are ignored.
+;
+; The count is pushed (non-blocking) on every pass; the reader drains the
+; RX FIFO and waits for the next push to get a fresh value.
+;
+; Config: in_base = A pin (B = A+1), in shift left, out shift right,
+; no autopush/autopull.  The C side initialises OSR with the current pins
+; and X with 0, then starts at `update`.
+
+.program quadrature
+.origin 0
+    jmp update      ; 0  00->00
+    jmp decrement   ; 1  00->01
+    jmp increment   ; 2  00->10
+    jmp update      ; 3  00->11 invalid
+    jmp increment   ; 4  01->00
+    jmp update      ; 5  01->01
+    jmp update      ; 6  01->10 invalid
+    jmp decrement   ; 7  01->11
+    jmp decrement   ; 8  10->00
+    jmp update      ; 9  10->01 invalid
+    jmp update      ; 10 10->10
+    jmp increment   ; 11 10->11
+    jmp update      ; 12 11->00 invalid
+    jmp increment   ; 13 11->01
+    jmp decrement   ; 14 11->10
+    jmp update      ; 15 11->11
+public update:
+    mov isr, x          ; publish the count
+    push noblock
+    out isr, 2          ; ISR = previous BA (2 LSBs of OSR)
+    in pins, 2          ; ISR = prev << 2 | current BA
+    mov osr, isr        ; remember current for next pass
+    mov pc, isr         ; dispatch through the table
+increment:
+    mov x, ~x           ; x++ is ~(~x - 1)
+    jmp x-- inc_done
+inc_done:
+    mov x, ~x
+    jmp update
+decrement:
+    jmp x-- update      ; x-- (the branch is taken either way)
+    jmp update

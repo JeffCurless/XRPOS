@@ -1,0 +1,51 @@
+# XRPOS
+
+XRPOS is a C operating system for the **XRP robot, Beta controller**
+(SparkFun board with a Raspberry Pi Pico W). It is built on
+[picoOS](https://github.com/JeffCurless/picoOS), which is included as a git
+submodule.
+
+XRPOS provides an XRPLib-style C API for:
+- the two drive motors (plus motors 3 and 4), with PIO-decoded encoders
+- closed-loop speed control
+- `straight` and `turn` moves
+- the forward HC-SR04 rangefinder
+- the downward IR line sensor
+- the servo-driven lever
+- the LSM6DSO IMU (gyro heading)
+- the user button, LED and battery monitor
+
+It also includes an on-robot test bed (`xrptest`) that checks each part.
+
+## Build
+Requirements: `gcc-arm-none-eabi`, `cmake` ≥ 3.18, and the Pico SDK at
+`~/workspace/pico-sdk` (or set `PICO_SDK_PATH`).
+
+```bash
+git clone --recursive git@github.com:JeffCurless/XRPOS.git
+cd XRPOS
+./build            # -> kits/xrpos-picow-<VERSION>.uf2
+./clean            # remove builds/
+```
+
+## Flash and connect
+1. Hold BOOTSEL while plugging in USB, then copy `kits/xrpos-picow-*.uf2`
+   to the RPI-RP2 drive. From a running XRPOS, the `update` command
+   reboots into BOOTSEL.
+2. Run `python3 picoOS/tools/console.py` to open the shell.
+
+## Use
+```
+xrp status                 # every sensor at a glance
+run xrptest bench          # hardware test bed (see docs/testing.md)
+run square | run linefollow | run avoid | run lever
+stop                       # all motors off
+```
+
+## Layout
+```
+xrp/        hardware library ("XRPLib in C"); the only code that touches the Pico SDK
+apps/       app_table.c, xrptest.c (test bed), demos.c
+docs/       hardware.md (pin map), api.md (XRPLib -> C), testing.md
+picoOS/     kernel (submodule)
+```

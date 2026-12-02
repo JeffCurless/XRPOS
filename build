@@ -1,0 +1,61 @@
+#!/usr/bin/bash
+# MIT License with Commons Clause
+#
+# Copyright (c) 2026 Jeff Curless
+#
+# Required Notice: Copyright (c) 2026 Jeff Curless.
+#
+# This software is licensed under the MIT License, subject to the Commons Clause
+# License Condition v1.0. You may use, copy, modify, and distribute this software,
+# but you may not sell the software itself, offer it as a paid service, or use it
+# in a product or service whose value derives substantially from the software
+# without prior written permission from the copyright holder.
+
+# build — compile the XRPOS firmware and collect the .uf2 image into kits/
+#
+# Usage:
+#   ./build           build for the XRP Beta controller (Pico W)
+#
+# The XRP Beta has no Display Pack, so only the no-display (ND) variant
+# is built.  Set PICO_SDK_PATH if the SDK is not at ~/workspace/pico-sdk.
+
+cd "$(dirname "$0")" || exit 1
+
+SDK="${PICO_SDK_PATH:-$HOME/workspace/pico-sdk}"
+
+# The SDK insists on a matching picotool version and finds it through its
+# CMake package config, not PATH.  Use a locally built picotool when one is
+# installed (flat install: <dir>/picotool/picotoolConfig.cmake).
+if [ -z "$PICOTOOL_FETCH_FROM_GIT_PATH" ] && [ -d "$HOME/workspace/picotool-install/picotool" ]; then
+    export PICOTOOL_FETCH_FROM_GIT_PATH="$HOME/workspace/picotool-install"
+fi
+JOBS="$(nproc)"
+BUILDS="builds"
+XRPOS_VERSION="$(tr -d '[:space:]' < VERSION)"
+BUILD_TYPE="${BUILD_TYPE:-MinSizeRel}"
+BOARD="picow"
+
+case "${1:-}" in
+    ""|pico|picow) ;;
+    *) echo "Usage: $0 [picow]" >&2; exit 1 ;;
+esac
+
+if [ ! -f picoOS/src/CMakeLists.txt ]; then
+    echo "picoOS submodule missing — run: git submodule update --init" >&2
+    exit 1
+fi
+
+mkdir -p kits "$BUILDS"
+dir="$BUILDS/${BOARD}_ND"
+echo "--- ${BOARD} / ND ---"
+cmake -B "$dir" -DPICO_SDK_PATH="$SDK" -DPICO_BOARD="$BOARD" \
+      -DCMAKE_BUILD_TYPE="$BUILD_TYPE" || { echo "BUILD FAILED: cmake" >&2; exit 1; }
+make -j"$JOBS" -C "$dir" || { echo "BUILD FAILED: make" >&2; exit 1; }
+
+uf2=$(ls -t "$dir"/picoOS/src/*.uf2 2>/dev/null | head -1)   # newest: old versions linger
+[ -z "$uf2" ] && { echo "ERROR: no .uf2 found in $dir/picoOS/src/" >&2; exit 1; }
+cp -f "$uf2" "kits/xrpos-${BOARD}-${XRPOS_VERSION}.uf2"
+
+echo ""
+echo "Done. XRPOS v${XRPOS_VERSION} — kits/ contents:"
+ls -1 kits/*.uf2
