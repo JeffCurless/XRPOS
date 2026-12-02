@@ -18,14 +18,10 @@
  *
  * Start-up is lazy: xrp_init() runs on the first call into the library
  * (from an app or the `xrp` shell command), after picoOS has booted and
- * the CYW43 driver has taken its PIO state machine.  The only thing done
- * before main() is registering the shell commands (a constructor), since
- * picoOS has no project init hook; shell_register_cmd() only appends to a
- * static table, so it is safe that early.
+ * the CYW43 driver has taken its PIO state machine.
  */
 
 #include "xrp/xrp.h"
-#include "xrp/xrp_shell.h"
 #include "kernel/syscall.h"
 #include "kernel/wifi.h"
 #include "shell/shell.h"
@@ -61,12 +57,6 @@ static spin_lock_t *lib_lock(void)
 #else
 #define TRACE(msg) do { } while (0)
 #endif
-
-__attribute__((constructor))
-static void xrp_preinit(void)
-{
-    xrp_shell_register();
-}
 
 uint32_t xrp_time_us(void)
 {

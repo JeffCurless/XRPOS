@@ -28,6 +28,7 @@ class FakeLink:
         self.lose = set(lose)               # commands whose answer gets lost
         self.corrupt, self.old = corrupt, old_firmware
         self.typed = b""
+        self.busy = 0                       # stops needed before it is idle
         self.dead = False
 
     def read(self):
@@ -82,7 +83,10 @@ class FakeLink:
                 self.say(f"@prog file {n} {len(d)}")
             reply += f" {len(self.files)}"
         elif cmd == "status":
-            reply += " idle -: nothing has run yet"
+            reply += " running main: running" if self.busy else \
+                     " idle -: nothing has run yet"
+        elif cmd == "stop":
+            self.busy -= self.busy > 0
         if line in self.lose:
             self.lose.discard(line)
             return
@@ -132,6 +136,15 @@ class Link(unittest.TestCase):
         self.assertEqual(self.events(robot, 4), [
             ("output", "hello 1"), ("output", "long \u00e9 end"), ("output", ""),
             ("error", "3 cannot divide by zero")])
+
+    def test_make_idle(self):
+        fake, robot = self.connect()
+        fake.busy = 2
+        robot.make_idle()
+        self.assertEqual(fake.seen.count("prog stop"), 2)
+        fake.busy = 10 ** 6
+        with self.assertRaisesRegex(LinkError, "will not stop"):
+            robot.make_idle()
 
     def test_unplugged(self):
         fake, robot = self.connect()

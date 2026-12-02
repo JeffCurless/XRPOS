@@ -45,6 +45,28 @@ files, such as `square.xpc`, named after your file and cut to 11 characters. In
 the shell, `prog list` shows them, `prog run square` runs one and `prog rm square`
 removes it. Only the compiled program is stored, so keep your `.py` file.
 
+## Run a program at power-on
+**Run at power-on** stores the program on the robot as `main`. From then on the
+robot runs it by itself every time it is switched on or restarted, with or without
+a computer, as MicroPython does with `main.py`. A file named `main.py` sent with
+**Send** does the same.
+
+1. Switch the robot on and put it down.
+2. About 3 seconds later its light blinks for 3 seconds: it is about to move.
+3. Keep it still. The light goes out, the gyro gets ready, and the program starts
+   about a second later. If the robot is still being moved, it waits a little longer.
+
+- **To cancel,** press the robot's button while the light blinks, or type `stop` in
+  the shell.
+- It runs once. If it ends or has a problem, it does not start again until the
+  next power-on.
+- The app shows how it went when you next connect. In the shell, use `prog status`.
+  Switching the robot off forgets it.
+- **Remove start-up** deletes it from the robot. So does `prog rm main`.
+- For a robot that waits to be told, put `wait_button()` on the first line.
+- Restarting or updating the robot on a desk starts the program too. Keep the
+  battery off there, or cancel it.
+
 ## The language
 - Numbers, variables, `+ - * / // % **`, comparisons, `and`, `or`, `not`
 - `if` / `elif` / `else`, `while`, `for i in range(...)`, `break`, `continue`

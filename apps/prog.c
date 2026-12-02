@@ -22,10 +22,13 @@
  *   prog run <name> [now]        run it; waits for the XRP button unless `now`
  *   prog stop | status | list | rm <name>
  *
+ * A program stored as `main` also runs by itself, once, each time the robot is
+ * switched on or rebooted.
+ *
  * XRP Studio reads the output, so every line it needs is easy to find:
  *   @prog ok ...  /  @prog err <why>      one of these ends every command
  *   @prog file <name> <bytes>             one per program, from `list`
- *   @prog button | start | done | stopped | error <line> <why>
+ *   @prog button | countdown | start | done | stopped | error <line> <why>
  *                                         what a running program is doing
  *   | <text>                              a line the program printed
  *   |+<text>                              part of one; more follows
@@ -53,11 +56,14 @@
 #define START_WAIT_MS 120000u
 #define LONG_PRESS_MS  1000u
 #define POLL_MS          10u
+#define PRESS_MS         30u         /* shorter is contact bounce */
+#define COUNTDOWN_MS   3000u
+#define START_UP_NAME  "main"
 
 /* ---- the running program ------------------------------------------------ */
 
 static char           s_name[NAME_MAX_LEN + 1u];
-static bool           s_now;
+static prog_when_t    s_when;
 static xvm_t         *s_vm;          /* kept until the next load, in case the */
 static uint8_t       *s_data;        /* process is killed */
 static uint32_t       s_pid, s_serial;
@@ -103,7 +109,7 @@ static bool should_stop(void)
     s_down_ms  = down ? now - s_down_at : 0u;
 
     /* A program that reads the button itself is stopped by a long press. */
-    uint32_t limit = (s_vm->flags & XVM_FLAG_USES_BUTTON) ? LONG_PRESS_MS : 30u;
+    uint32_t limit = (s_vm->flags & XVM_FLAG_USES_BUTTON) ? LONG_PRESS_MS : PRESS_MS;
     if (s_started && down && s_down_ms >= limit) { s_stop = true; }
     return s_stop;
 }
@@ -193,6 +199,42 @@ static void vm_print(void *ctx, const char *text, uint32_t len, bool eol)
     shell_print("\r|%c%.*s\r\n", eol ? ' ' : '+', (int)len, text);
 }
 
+/* Sleep ms, unless asked to stop or the button is pressed. */
+static bool pause_before_start(uint32_t ms)
+{
+    for (uint32_t t = 0u; t < ms; t += POLL_MS) {
+        if (should_stop() || s_down_ms >= PRESS_MS) { return false; }
+        sys_sleep(POLL_MS);
+    }
+    return true;
+}
+
+/* Blink, to warn anyone nearby that the robot is about to move. */
+static bool countdown(void)
+{
+    bool go = true;
+    for (uint32_t t = 0u; go && t < COUNTDOWN_MS; t += 250u) {
+        board_led_set((t / 250u) % 2u == 0u);
+        go = pause_before_start(250u);
+    }
+    board_led_set(false);
+    return go;
+}
+
+/* Calibrate the gyro, which also makes yaw() start at 0.  If the robot was
+ * being put down meanwhile, yaw drifts afterwards: do it again. */
+static bool settle_gyro(void)
+{
+    for (int i = 0; i < 10; i++) {
+        (void)imu_calibrate(600u);
+        if (!pause_before_start(200u)) { return false; }
+        float drift = imu_get_yaw();
+        if (drift > -0.3f && drift < 0.3f) { break; }
+    }
+    imu_reset_yaw();
+    return true;
+}
+
 static void prog_thread(void *arg)
 {
     (void)arg;
@@ -201,7 +243,10 @@ static void prog_thread(void *arg)
     xrp_init();
     xvm_result_t r = XVM_STOPPED;
     bool go = true;
-    if (!s_now) {
+    if (s_when == PROG_POWER_ON) {
+        shell_print("\r@prog countdown %s\r\n", s_name);
+        go = countdown();
+    } else if (s_when == PROG_ON_BUTTON) {
         shell_print("\r@prog button %s\r\n", s_name);
         uint32_t t0 = xrp_time_ms();
         while (go && !board_is_button_pressed()) {
@@ -211,8 +256,7 @@ static void prog_thread(void *arg)
         while (go && board_is_button_pressed()) { sys_sleep(POLL_MS); }
         if (go) { sys_sleep(400); }    /* let go before the gyro calibrates */
     }
-    if (go && !should_stop()) {
-        (void)imu_calibrate(600u);     /* also makes yaw() start at 0 */
+    if (go && !should_stop() && settle_gyro()) {
         s_start_ms = xrp_time_ms();
         s_was_down = false;
         s_started  = true;
@@ -228,7 +272,7 @@ static void prog_thread(void *arg)
         note_last("done");
         break;
     case XVM_STOPPED:
-        note_last("stopped");
+        note_last(s_started ? "stopped" : "stopped before it started");
         break;
     case XVM_ERROR: {
         char num[8];
@@ -291,14 +335,14 @@ static const char *load(const char *name)
     return err;
 }
 
-const char *prog_start(const char *name, bool now)
+const char *prog_start(const char *name, prog_when_t when)
 {
     if (prog_is_running()) { return "a program is already running"; }
     const char *err = load(name);
     if (err != NULL) { return err; }
 
     strcpy(s_name, name);
-    s_now        = now;
+    s_when       = when;
     s_stop       = false;
     s_started    = false;
     s_was_down   = false;
@@ -419,7 +463,8 @@ static int cmd_prog(int argc, char **argv)
         err = rx_finish((uint32_t)strtoul(argv[2], NULL, 16));
         rx_end();
     } else if (strcmp(sub, "run") == 0 && (argc == 3 || argc == 4)) {
-        err = prog_start(argv[2], argc == 4 && strcmp(argv[3], "now") == 0);
+        err = prog_start(argv[2], argc == 4 && strcmp(argv[3], "now") == 0
+                                  ? PROG_NOW : PROG_ON_BUTTON);
     } else if (strcmp(sub, "stop") == 0) {
         prog_stop();
     } else if (strcmp(sub, "status") == 0) {
@@ -456,9 +501,18 @@ static int cmd_prog(int argc, char **argv)
 
 static const shell_cmd_t s_prog_cmd = { "prog", "Student programs (prog help)", cmd_prog };
 
-/* picoOS has no project init hook: see xrp_board.c. */
-__attribute__((constructor))
-static void prog_preinit(void)
+void prog_init(void)
 {
     (void)shell_register_cmd(&s_prog_cmd);
+
+    int fd = vfs_open(START_UP_NAME ".xpc", VFS_O_RDONLY);
+    if (fd < 0) { return; }
+    (void)vfs_close(fd);
+    const char *err = prog_start(START_UP_NAME, PROG_POWER_ON);
+    if (err != NULL) {
+        /* Nobody may be watching: keep the reason for `prog status`. */
+        strcpy(s_name, START_UP_NAME);
+        note_last("did not start: ");
+        strncat(s_last, err, sizeof(s_last) - strlen(s_last) - 1u);
+    }
 }

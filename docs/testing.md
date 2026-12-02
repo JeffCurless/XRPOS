@@ -58,6 +58,19 @@ with a tape measure and a gyro turn against a marked 90° first.
 `stop` ends a `drivetrain_straight()` or `drivetrain_turn()` in progress, the
 demos, `turncal` and student programs.
 
+## Start-up program
+Check these after changing `prog_init()` or the start of `prog_thread()` in
+`apps/prog.c`. Use programs that only print, and `reboot` in the shell.
+
+| `main.xpc` | After a reboot |
+|---|---|
+| none | nothing runs; `prog status` says nothing has run yet |
+| prints something | countdown, then it runs once |
+| has an error | `prog status` gives the line and the message |
+| never ends | `prog stop`, then `prog rm main` work |
+| not a program (`fs write main.xpc junk`) | not run; `prog status` says why |
+| any, with the button pressed or `stop` typed during the countdown | does not run |
+
 ## Manual probing
 The `xrp` shell command reads or drives any single part directly:
 

@@ -24,7 +24,7 @@ from tkinter import filedialog, font, messagebox, ttk
 
 from . import lang, model
 from .compiler import CompileError, compile_source
-from .link import LinkError, RobotLink, SerialLink, program_name
+from .link import START_UP, LinkError, RobotLink, SerialLink, program_name
 from .sim import Simulation
 from .vm import VMError
 from .world import load_all
@@ -353,10 +353,14 @@ class App:
                                            command=lambda: self.send(run=True))
         self.robot_stop_button = ttk.Button(t, text="Stop robot",
                                             command=self.stop_robot)
+        self.start_up_button = ttk.Button(t, text="Run at power-on",
+                                          command=lambda: self.send(start_up=True))
+        self.no_start_up_button = ttk.Button(t, text="Remove start-up",
+                                             command=self.remove_start_up)
         self.robot_label = ttk.Label(t)
         for w in (ttk.Label(t, text="Real robot"), self.connect_button,
                   self.send_button, self.robot_run_button, self.robot_stop_button,
-                  self.robot_label):
+                  self.start_up_button, self.no_start_up_button, self.robot_label):
             w.pack(side="left", padx=3)
 
     def _edited(self):
@@ -551,7 +555,8 @@ class App:
         on = self.robot is not None
         self.connect_button.configure(text="Disconnect" if on else "Connect")
         self.connect_button.state(["disabled" if self.busy else "!disabled"])
-        for b in (self.send_button, self.robot_run_button):
+        for b in (self.send_button, self.robot_run_button,
+                  self.start_up_button, self.no_start_up_button):
             b.state(["!disabled" if on and not self.busy else "disabled"])
         self.robot_stop_button.state(["!disabled" if on else "disabled"])
 
@@ -587,14 +592,30 @@ class App:
             self.robot_says("Not connected")
             return
 
-        def connected(robot):
-            self.robot = robot
-            self.robot_says(f"Connected ({robot.link.name})")
+        def work():
+            robot = RobotLink(SerialLink())
+            return robot, robot.status()
 
-        self.in_background(lambda: RobotLink(SerialLink()), connected)
+        def connected(result):
+            self.robot, status = result
+            self.robot_says(f"Connected ({self.robot.link.name})")
+            # A start-up program may have run with nobody watching.
+            state, _, what = status.partition(" ")
+            name, _, last = what.partition(": ")
+            if state == "running":
+                self.write(f"Robot: {name} is running.", "note")
+            elif name == START_UP and self.robot.events.empty():
+                # (Otherwise its output was waiting for us, and says it all.)
+                error = re.fullmatch(r"error (\d+) (.*)", last)
+                if error:
+                    last = f"line {error[1]}: {error[2]}"
+                self.write(f"Robot: last result of {name}: {last}",
+                           "error" if error or "did not" in last else "note")
+
+        self.in_background(work, connected)
         self.robot_says("Connecting...")
 
-    def send(self, run=False):
+    def send(self, run=False, start_up=False):
         robot, source = self.robot, self.editor.get()
         self.editor.mark("error", None)
         try:
@@ -602,22 +623,32 @@ class App:
         except CompileError as e:
             self.show_error(e)
             return
-        name = program_name(self.path.stem if self.path else "")
+        name = START_UP if start_up else program_name(self.path.stem if self.path else "")
+        if name == START_UP and not messagebox.askokcancel(
+                "Run at power-on",
+                "This program will run by itself every time the robot is switched on "
+                "or restarted, without pressing its button.\n\n"
+                "Its light blinks for 3 seconds first. Press the robot's button while "
+                "it blinks to cancel. Do not switch it on near the edge of a table.",
+                icon="warning", parent=self.root):
+            return
 
         def progress(fraction):
             self.todo.put(lambda: self.robot_label.configure(
                 text=f"Sending {name}: {fraction * 100:.0f}%"))
 
         def work():
-            if run and robot.status().startswith("running"):
-                robot.stop()
-                time.sleep(0.5)
+            if run or start_up:
+                robot.make_idle()
             robot.send(name, data, progress)
             if run:
                 robot.run(name)
 
         def sent(_):
             self.write(f"Robot: stored {name} ({len(data)} bytes)", "note")
+            if name == START_UP:
+                self.write("Robot: it will run each time the robot is switched on. "
+                           "Remove start-up undoes this.", "note")
             if run:
                 self.running_source = source
             else:
@@ -625,6 +656,23 @@ class App:
 
         self.in_background(work, sent)
         self.robot_says(f"Sending {name}")
+
+    def remove_start_up(self):
+        robot = self.robot
+
+        def work():
+            if all(name != START_UP for name, _ in robot.list()):
+                return False
+            robot.make_idle()
+            robot.remove(START_UP)
+            return True
+
+        def removed(was_there):
+            self.robot_says("No start-up program")
+            self.write("Robot: start-up program removed." if was_there else
+                       "Robot: there is no start-up program.", "note")
+
+        self.in_background(work, removed)
 
     def stop_robot(self):
         robot = self.robot
@@ -653,6 +701,9 @@ class App:
             self.robot_says("Put the robot down and press its button")
             self.write("Robot: press the XRP button to start. Keep still for a "
                        "second while the gyro gets ready.", "note")
+        elif kind == "countdown":
+            self.robot_says("Start-up program: starting soon")
+            self.write("Robot: the start-up program is about to run.", "note")
         elif kind == "start":
             self.robot_says("Running. Press the robot's button to stop")
         elif kind in ("done", "stopped"):

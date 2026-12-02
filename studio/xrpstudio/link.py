@@ -20,7 +20,8 @@ RobotLink's methods wait for the robot, so call them from a worker thread, not
 from the window's own thread.  What a running program does arrives in
 RobotLink.events, a queue of (kind, text):
   "output"                 a line the program printed
-  "button" | "start"       waiting for the XRP button; running
+  "button" | "countdown"   waiting for the XRP button; about to run main
+  "start"                  running
   "done" | "stopped"
   "error"                  text is "<line> <message>"
   "lost"                   the connection has gone
@@ -29,10 +30,12 @@ RobotLink.events, a queue of (kind, text):
 import queue
 import re
 import threading
+import time
 import zlib
 
 CHUNK = 48                  # bytes of program per line (CHUNK_MAX in prog.c)
 NAME_MAX = 11
+START_UP = "main"           # runs by itself at power-on (START_UP_NAME in prog.c)
 PICO_VID = 0x2E8A
 PICO_PIDS = {0x000A, 0x0009, 0x000F}
 PROMPT = b"pico> "
@@ -221,6 +224,15 @@ class RobotLink:
     def status(self):
         """For example "idle square: done"."""
         return self.command("status")
+
+    def make_idle(self):
+        """Stop whatever is running and wait until it has ended."""
+        for _ in range(30):
+            if not self.status().startswith("running"):
+                return
+            self.stop()
+            time.sleep(0.1)
+        raise LinkError("The robot's program will not stop")
 
     def list(self):
         """[(name, bytes)] of the programs on the robot."""

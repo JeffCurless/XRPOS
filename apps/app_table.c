@@ -15,6 +15,9 @@
 #include "apps/app_table.h"   /* app_entry_t — resolved via picoOS/src */
 #include "xrptest.h"
 #include "demos.h"
+#include "prog.h"
+#include "xrp/xrp_shell.h"
+#include "shell/shell.h"
 
 /* Stack sizes are first guesses; refine from the `threads` high-water marks. */
 const app_entry_t app_table[] = {
@@ -27,3 +30,10 @@ const app_entry_t app_table[] = {
 };
 
 const int app_table_size = (int)(sizeof(app_table) / sizeof(app_table[0]));
+
+/* Called by picoOS at boot, before the shell waits for a USB host. */
+void picoos_project_init(void)
+{
+    xrp_shell_register();
+    prog_init();
+}
