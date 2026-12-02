@@ -30,6 +30,7 @@
 #include "xrptest.h"
 #include "vmtest_prog.h"
 #include "vm/xvm.h"
+#include "xrp/net.h"
 #include "xrp/xrp.h"
 #include "kernel/syscall.h"
 #include "kernel/mem.h"
@@ -564,6 +565,25 @@ static tres_t t_vm(void)
     return res;
 }
 
+/* ---- WiFi -------------------------------------------------------------- */
+
+static tres_t t_net(void)
+{
+    net_info_t i;
+    net_get_info(&i);
+    bool was_up = i.up;
+    const char *err = net_start();      /* leaves the saved choice alone */
+    if (err != NULL) { return fail(err); }
+    net_get_info(&i);
+    if (!was_up) {
+        sys_sleep(500);
+        net_stop();
+    }
+    shell_print("  %s on channel %u, %d joined%s\r\n", i.name, (unsigned)i.channel,
+                i.joined, was_up ? "" : " (off again now)");
+    return i.up ? T_PASS : fail("the network is not up");
+}
+
 /* ---- table ------------------------------------------------------------- */
 
 static const test_t s_tests[] = {
@@ -573,6 +593,7 @@ static const test_t s_tests[] = {
     { "line",     t_line,     "line sensor white/black contrast",          false },
     { "range",    t_range,    "ultrasonic at 10 cm and 30 cm",             false },
     { "vm",       t_vm,       "student program interpreter",               false },
+    { "net",      t_net,      "the robot's own WiFi network starts",        false },
     { "servo",    t_servo,    "servo 2 (lever) sweep",                     false },
     { "servo1",   t_servo1,   "servo 1 sweep (optional)",                  false },
     { "encoders", t_encoders, "push by hand: counts and direction",        false },

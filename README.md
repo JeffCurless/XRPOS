@@ -44,7 +44,8 @@ stop                       # all motors off
 
 ## XRP Studio
 `python3 studio/run.py` opens an app for students: write a program in a small
-part of Python, run it on a simulated XRP, then send it to the robot. See `docs/studio.md`.
+part of Python, run it on a simulated XRP, then send it to the robot
+over USB or the robot's own WiFi network. See `docs/studio.md`.
 
 ## Layout
 ```

@@ -12,9 +12,9 @@
 
 """Talk to the real robot.
 
-SerialLink moves bytes over USB.  RobotLink speaks the `prog` shell command on
-top of any object with the same four methods, so a WiFi link can be added
-without changing anything else here.  apps/prog.c describes the replies.
+SerialLink moves bytes over USB and TcpLink over the robot's own WiFi network.
+RobotLink speaks the `prog` and `net` shell commands on top of either.
+apps/prog.c and xrp/net.c describe the replies.
 
 RobotLink's methods wait for the robot, so call them from a worker thread, not
 from the window's own thread.  What a running program does arrives in
@@ -29,6 +29,8 @@ RobotLink.events, a queue of (kind, text):
 
 import queue
 import re
+import select
+import socket
 import threading
 import time
 import zlib
@@ -39,6 +41,9 @@ START_UP = "main"           # runs by itself at power-on (START_UP_NAME in prog.
 PICO_VID = 0x2E8A
 PICO_PIDS = {0x000A, 0x0009, 0x000F}
 PROMPT = b"pico> "
+WIFI_HOST = "192.168.77.1"  # the same on every robot (WIFI_AP_IP in picoOS)
+WIFI_PORT = 7777
+BUSY = b"[another computer is connected]"    # NETCON_BUSY in picoOS
 
 
 class LinkError(Exception):
@@ -102,6 +107,68 @@ class SerialLink:
             pass
 
 
+class TcpLink:
+    """The robot's own WiFi network, which this computer has to have joined."""
+
+    def __init__(self, host=WIFI_HOST, port=WIFI_PORT, timeout=2.0):
+        self.name = "WiFi"
+        self._start = b""
+        try:
+            self._sock = socket.create_connection((host, port), timeout)
+        except OSError:
+            raise LinkError("No XRP found. Plug in its USB cable, or join its "
+                            "WiFi network (XRP-...) on this computer") from None
+        self._sock.settimeout(3)
+        self._sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        # Notice within about 15 s that the robot was switched off.
+        self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        for option, value in (("TCP_KEEPIDLE", 5), ("TCP_KEEPINTVL", 3),
+                              ("TCP_KEEPCNT", 3)):
+            if hasattr(socket, option):
+                self._sock.setsockopt(socket.IPPROTO_TCP, getattr(socket, option), value)
+
+    def read(self):
+        try:
+            if not select.select([self._sock], [], [], 0.1)[0]:
+                return b""
+            data = self._sock.recv(4096)
+        except (OSError, ValueError) as e:
+            raise LinkError(self._why()) from e
+        if not data:
+            raise LinkError(self._why())
+        self._start = (self._start + data)[:len(BUSY)]
+        return data
+
+    def _why(self):
+        if self._start == BUSY:
+            return "Another computer is using this robot"
+        return "The WiFi connection to the robot was lost"
+
+    def write(self, data):
+        try:
+            self._sock.sendall(data)
+        except OSError as e:
+            raise LinkError(self._why()) from e
+
+    def close(self):
+        self._sock.close()
+
+
+def open_link():
+    """USB if a robot is plugged in, otherwise WiFi."""
+    usb_problem = port = None
+    try:
+        port = find_port()
+    except LinkError as e:              # no pyserial; WiFi does not need it
+        usb_problem = e
+    if port is not None:
+        return SerialLink(port)
+    try:
+        return TcpLink()
+    except LinkError as e:
+        raise usb_problem or e from None
+
+
 def program_name(stem):
     """Turn a file name into one the robot accepts."""
     name = re.sub(r"[^A-Za-z0-9_-]+", "_", stem).strip("_")[:NAME_MAX].strip("_")
@@ -118,6 +185,7 @@ class RobotLink:
         self._lock = threading.Lock()       # one command at a time
         self._closing = False
         self._partial = b""                 # a long printed line so far
+        self._lost = None                   # why the connection ended
         self._thread = threading.Thread(target=self._reader, daemon=True)
         self._thread.start()
         try:
@@ -133,6 +201,8 @@ class RobotLink:
                 self.command("status")
                 return
             except LinkError:
+                if self._lost is not None:
+                    raise LinkError(self._lost) from None
                 if attempt == 2:
                     raise LinkError("The robot answers, but not to XRP Studio. "
                                     "It may need newer XRPOS firmware (0.2.0 or "
@@ -152,6 +222,7 @@ class RobotLink:
                 buf += self.link.read()
             except LinkError as e:
                 if not self._closing:
+                    self._lost = str(e)     # before the reply: see _command
                     self._replies.put(("err", str(e)))
                     self.events.put(("lost", str(e)))
                 return
@@ -168,9 +239,9 @@ class RobotLink:
                 self.events.put(("output", self._partial.decode("utf-8", "replace")))
                 self._partial = b""
             return
-        if not line.startswith(b"@prog "):
+        if not line.startswith((b"@prog ", b"@net ")):
             return                          # echo, prompts, other output
-        kind, _, rest = line[6:].decode("utf-8", "replace").partition(" ")
+        kind, _, rest = line.partition(b" ")[2].decode("utf-8", "replace").partition(" ")
         if kind in ("ok", "err"):
             self._replies.put((kind, rest))
         elif kind == "file":
@@ -185,10 +256,12 @@ class RobotLink:
         with self._lock:
             return self._command(text)
 
-    def _command(self, text):
+    def _command(self, text, shell="prog"):
         while not self._replies.empty():
             self._replies.get_nowait()
-        self.link.write(f"prog {text}\r".encode("ascii"))
+        if self._lost is not None:
+            raise LinkError(self._lost)
+        self.link.write(f"{shell} {text}\r".encode("ascii"))
         want = text.split()[0]
         while True:
             try:
@@ -243,3 +316,9 @@ class RobotLink:
 
     def remove(self, name):
         self.command(f"rm {name}")
+
+    def wifi(self, what="status"):
+        """Do `net <what>`; return (on, name, password, channel)."""
+        with self._lock:
+            on, name, password, channel, _ = self._command(what, "net").split()
+        return on == "on", name, password, int(channel)

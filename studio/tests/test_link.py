@@ -13,10 +13,12 @@
 """The connection to the robot, against a pretend one."""
 
 import queue
+import socket
+import threading
 import unittest
 import zlib
 
-from xrpstudio.link import LinkError, RobotLink, program_name
+from xrpstudio.link import BUSY, LinkError, RobotLink, TcpLink, program_name
 
 
 class FakeLink:
@@ -64,7 +66,10 @@ class FakeLink:
         if self.old:
             self.say("Unknown command: 'prog'  (type 'help')")
             return
-        _, cmd, *args = line.split()
+        shell, cmd, *args = line.split()
+        if shell == "net":
+            self.say(f"@net ok {cmd} on XRP-3F7A abcdefgh23 6 1")
+            return
         reply = f"@prog ok {cmd}"
         if cmd == "put":
             self.name, self.size, self.rx = args[0], int(args[1]), b""
@@ -156,6 +161,64 @@ class Link(unittest.TestCase):
                            ("a_very_long_name", "a_very_long"), ("\u00e9\u00e9", "program"),
                            ("", "program"), ("1_square", "1_square")):
             self.assertEqual(program_name(stem), want)
+
+    def test_wifi_settings(self):
+        fake, robot = self.connect()
+        self.assertEqual(robot.wifi("on"), (True, "XRP-3F7A", "abcdefgh23", 6))
+        self.assertEqual(fake.seen[-1], "net on")
+
+
+class Tcp(unittest.TestCase):
+    """TcpLink against a socket on this computer."""
+
+    def serve(self, talk):
+        server = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(server.close)
+
+        def body():
+            conn, _ = server.accept()
+            with conn:
+                talk(conn)
+        thread = threading.Thread(target=body, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 2)
+        return TcpLink("127.0.0.1", server.getsockname()[1])
+
+    def test_send(self):
+        fake, over = FakeLink(), threading.Event()
+
+        def talk(conn):
+            conn.settimeout(0.01)
+            while not over.is_set():
+                try:
+                    fake.write(conn.recv(100))
+                except socket.timeout:
+                    pass
+                while not fake.out.empty():
+                    conn.sendall(fake.out.get())
+        robot = RobotLink(self.serve(talk), reply_s=1)
+        robot.send("square", Link.DATA)
+        self.assertEqual(fake.files, {"square": Link.DATA})
+        over.set()
+        self.assertEqual(robot.events.get(timeout=2),
+                         ("lost", "The WiFi connection to the robot was lost"))
+        with self.assertRaisesRegex(LinkError, "WiFi connection"):
+            robot.status()
+        robot.close()
+
+    def test_robot_in_use(self):
+        def talk(conn):
+            conn.sendall(BUSY[:7])
+            conn.sendall(BUSY[7:] + b"\r\n")
+            conn.recv(1)
+        with self.assertRaisesRegex(LinkError, "Another computer"):
+            RobotLink(self.serve(talk), reply_s=1)
+
+    def test_nothing_there(self):
+        with socket.create_server(("127.0.0.1", 0)) as s:
+            port = s.getsockname()[1]
+        with self.assertRaisesRegex(LinkError, "USB cable, or join"):
+            TcpLink("127.0.0.1", port, timeout=0.5)
 
 
 if __name__ == "__main__":

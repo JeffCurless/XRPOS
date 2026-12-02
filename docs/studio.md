@@ -2,7 +2,7 @@
 
 XRP Studio is a desktop app for students. They write a program in a small part
 of Python, watch it run on a simulated XRP, then send it to the real robot over
-USB.
+USB or WiFi.
 
 ## Start it
 ```bash
@@ -10,7 +10,7 @@ python3 studio/run.py
 ```
 It needs Python 3.10 or newer with Tkinter. On Debian or Raspberry Pi OS,
 Tkinter is the `python3-tk` package. Using a real robot also needs pyserial
-(`pip install pyserial`) and XRPOS 0.2.0 or later on the robot.
+(`pip install pyserial`) and XRPOS 0.2.0 or later on the robot. WiFi needs 0.4.0.
 
 ## Use it
 1. Write a program, or pick one from **Examples**.
@@ -39,13 +39,42 @@ right.
 - **Unplug the cable before a program drives on the floor.** It can pull the robot
   off course or stop a turn from finishing. After **Send and run** you have 2
   minutes to unplug it and press the robot's button. The program runs without it.
+  Or use WiFi, with no cable at all.
 
 Programs stay on the robot after it is switched off. They are ordinary picoOS
 files, such as `square.xpc`, named after your file and cut to 11 characters. In
 the shell, `prog list` shows them, `prog run square` runs one and `prog rm square`
 removes it. Only the compiled program is stored, so keep your `.py` file.
 
-## Run a program at power-on
+## Use WiFi instead of the cable
+The robot makes its own WiFi network. It does not join the school's, and never knows
+the school's password.
+
+Once for each robot:
+1. Connect with the USB cable and press **WiFi...**
+2. Write the network name (such as `XRP-3F7A`) and the password on the robot.
+
+The network is now there whenever the robot is on. Each session:
+1. Unplug the cable and switch the robot on.
+2. Join the robot's network in the computer's WiFi menu.
+3. Press **Connect**. Everything works as it does over USB.
+
+- **There is no internet** on the robot's network. A computer that also has a network
+  cable keeps its internet.
+- The computer may say "No internet", or go back to the school's WiFi. Turn off
+  automatic connection for that network during the session.
+- One computer can use a robot at a time.
+- If the connection is lost, a running program carries on. The robot's button always
+  stops it.
+- If a USB cable is plugged in, **Connect** uses that.
+- Anyone with the password can use the robot. **WiFi... > New password** changes it.
+  **Turn WiFi off** turns it off until you turn it on again over USB.
+- Many robots in one room share the air. Each picks channel 1, 6 or 11. If one is slow,
+  try another with `net channel <1-11>` in the shell.
+
+The shell command is `net` (`net help`). The settings are in `net.txt` on the robot, as
+plain text.
+
 **Run at power-on** stores the program on the robot as `main`. From then on the
 robot runs it by itself every time it is switched on or restarted, with or without
 a computer, as MicroPython does with `main.py`. A file named `main.py` sent with
@@ -103,9 +132,10 @@ the format is described at the top of `world.py`.
 | `pcode.py` | The `.xpc` file format and instruction set |
 | `vm.py` | Runs pcode in the simulator |
 | `model.py`, `sim.py`, `world.py` | The simulated robot and its floor |
-| `link.py` | The connection to the robot |
+| `link.py` | The connection to the robot, by USB or WiFi |
 | `app.py` | The window |
 | `../vm/xvm.c` | The interpreter on the robot; must match `vm.py` exactly |
+| `../xrp/net.c` | The robot's WiFi network and the `net` shell command |
 | `../apps/prog.c` | The `prog` shell command and the robot functions |
 
 Run the tests. With gcc installed, they also build the robot's interpreter on
@@ -116,7 +146,8 @@ cd studio && python3 -m unittest
 With a robot on USB, this sends it programs that only calculate and print, and
 checks the results. Nothing moves:
 ```bash
-python3 studio/robot_check.py
+python3 studio/robot_check.py          # over USB
+python3 studio/robot_check.py --wifi   # after joining the robot's network
 ```
 
 To add a robot function, change `lang.py`, `sim.py`, `vm/xvm.[ch]` and

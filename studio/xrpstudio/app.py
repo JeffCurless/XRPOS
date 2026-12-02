@@ -24,7 +24,7 @@ from tkinter import filedialog, font, messagebox, ttk
 
 from . import lang, model
 from .compiler import CompileError, compile_source
-from .link import START_UP, LinkError, RobotLink, SerialLink, program_name
+from .link import START_UP, LinkError, RobotLink, TcpLink, open_link, program_name
 from .sim import Simulation
 from .vm import VMError
 from .world import load_all
@@ -254,6 +254,7 @@ class App:
         self.last = None
         self.behind = 0.0
         self.robot = None               # RobotLink while connected
+        self.robot_running = False
         self.busy = False               # a worker thread is talking to the robot
         self.todo = queue.Queue()       # work the threads hand back to the window
         self.running_source = None      # what the robot is running, if we sent it
@@ -357,10 +358,12 @@ class App:
                                           command=lambda: self.send(start_up=True))
         self.no_start_up_button = ttk.Button(t, text="Remove start-up",
                                              command=self.remove_start_up)
+        self.wifi_button = ttk.Button(t, text="WiFi...", command=self.wifi)
         self.robot_label = ttk.Label(t)
         for w in (ttk.Label(t, text="Real robot"), self.connect_button,
                   self.send_button, self.robot_run_button, self.robot_stop_button,
-                  self.start_up_button, self.no_start_up_button, self.robot_label):
+                  self.start_up_button, self.no_start_up_button,
+                  self.wifi_button, self.robot_label):
             w.pack(side="left", padx=3)
 
     def _edited(self):
@@ -558,6 +561,9 @@ class App:
         for b in (self.send_button, self.robot_run_button,
                   self.start_up_button, self.no_start_up_button):
             b.state(["!disabled" if on and not self.busy else "disabled"])
+        # Over WiFi, changing the WiFi would cut the connection.
+        usb = on and not isinstance(self.robot.link, TcpLink)
+        self.wifi_button.state(["!disabled" if usb and not self.busy else "disabled"])
         self.robot_stop_button.state(["!disabled" if on else "disabled"])
 
     def in_background(self, work, then=None):
@@ -593,12 +599,19 @@ class App:
             return
 
         def work():
-            robot = RobotLink(SerialLink())
-            return robot, robot.status()
+            robot = RobotLink(open_link())
+            try:
+                if isinstance(robot.link, TcpLink):
+                    robot.link.name = f"{robot.wifi()[1]} by WiFi"
+                return robot, robot.status()
+            except LinkError:
+                robot.close()
+                raise
 
         def connected(result):
             self.robot, status = result
             self.robot_says(f"Connected ({self.robot.link.name})")
+            self.robot_running = status.startswith("running")
             # A start-up program may have run with nobody watching.
             state, _, what = status.partition(" ")
             name, _, last = what.partition(": ")
@@ -674,6 +687,53 @@ class App:
 
         self.in_background(work, removed)
 
+    def wifi(self):
+        """Turn the robot's own network on, and show how to join it."""
+        robot = self.robot
+        self.in_background(lambda: robot.wifi("on"), self.show_wifi)
+        self.robot_says("Turning WiFi on")
+
+    def show_wifi(self, result):
+        _, name, password, _ = result
+        robot = self.robot
+        self.robot_says("WiFi is on")
+        win = tk.Toplevel(self.root, padx=20, pady=16)
+        win.title("The robot's WiFi")
+        win.transient(self.root)
+        big = font.nametofont("TkFixedFont").copy()
+        big.configure(size=20, weight="bold")
+        win.big = big                       # Tk drops a font nobody holds
+        for row, (label, value) in enumerate((("Network", name), ("Password", password))):
+            ttk.Label(win, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12))
+            e = tk.Entry(win, font=big, width=12, relief="flat")
+            e.insert(0, value)
+            e.configure(state="readonly")   # can still be selected and copied
+            e.grid(row=row, column=1, sticky="w", pady=4)
+        ttk.Label(win, wraplength=430, justify="left", text=(
+            "Write these on the robot. The network is now there whenever the robot "
+            "is on.\n\nTo use it: unplug the cable, join this network in your "
+            "computer's WiFi menu, then press Connect. There is no internet on it. "
+            "If your computer goes back to another network, turn off automatic "
+            "connection for that one.")).grid(row=2, column=0, columnspan=2, pady=12)
+
+        def change(what, then):
+            if self.robot is not robot or self.busy:
+                return
+            win.destroy()
+            self.in_background(lambda: robot.wifi(what), then)
+
+        def off(_):
+            self.robot_says("WiFi is off")
+            self.write("Robot: WiFi is off, and stays off at power-on.", "note")
+
+        bar = ttk.Frame(win)
+        bar.grid(row=3, column=0, columnspan=2, sticky="e")
+        for text, command in (
+                ("New password", lambda: change("newpass", self.show_wifi)),
+                ("Turn WiFi off", lambda: change("off", off)),
+                ("Close", win.destroy)):
+            ttk.Button(bar, text=text, command=command).pack(side="left", padx=3)
+
     def stop_robot(self):
         robot = self.robot
 
@@ -695,6 +755,8 @@ class App:
             self._robot_event(*self.robot.events.get_nowait())
 
     def _robot_event(self, kind, text):
+        if kind in ("start", "done", "stopped", "error"):
+            self.robot_running = kind == "start"
         if kind == "output":
             self.write(text)
         elif kind == "button":
@@ -721,6 +783,10 @@ class App:
             self.robot = None
             self.robot_says("Not connected")
             self.write(f"Robot: {text}.", "error")
+            if self.robot_running:
+                self.robot_running = False
+                self.write("Robot: its program may still be running. Press the "
+                           "robot's button to stop it.", "error")
 
     # ---- help -----------------------------------------------------------
     def help(self):

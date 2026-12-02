@@ -61,6 +61,7 @@ set(XRP_LIB_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/xrp/servo.c
     ${CMAKE_CURRENT_SOURCE_DIR}/xrp/imu.c
     ${CMAKE_CURRENT_SOURCE_DIR}/xrp/control.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/xrp/net.c
     ${CMAKE_CURRENT_SOURCE_DIR}/xrp/xrp_shell.c
 )
 set(XRP_APP_SOURCES
@@ -93,6 +94,7 @@ target_link_libraries(picoos
     hardware_i2c
     hardware_pwm
     hardware_gpio
+    pico_rand
 )
 pico_generate_pio_header(picoos ${CMAKE_CURRENT_SOURCE_DIR}/xrp/quadrature.pio)
 

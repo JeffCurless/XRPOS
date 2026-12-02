@@ -16,6 +16,7 @@
 #include "xrptest.h"
 #include "demos.h"
 #include "prog.h"
+#include "xrp/net.h"
 #include "xrp/xrp_shell.h"
 #include "shell/shell.h"
 
@@ -35,5 +36,6 @@ const int app_table_size = (int)(sizeof(app_table) / sizeof(app_table[0]));
 void picoos_project_init(void)
 {
     xrp_shell_register();
+    net_init();
     prog_init();
 }

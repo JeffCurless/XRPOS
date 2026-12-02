@@ -27,6 +27,7 @@ The shell stays usable while tests run, so `stop` (all motors off) or
 | line | White, then black | Reflectance contrast; applies calibration | black − white > 0.3 on each side |
 | range | Object at 10 cm, then 30 cm | HC-SR04 distance (median of 7) | within ±3 cm |
 | vm | — | The student program interpreter runs a built-in program | printed text matches |
+| net | — | The robot's own WiFi network starts; it is turned off again if it was off | the network is up |
 | servo | — | Servo 2 (the lever) sweeps 0/90/180/90 | person confirms with the button |
 | servo1 | — | Same for Servo 1 (not run by `all`) | person confirms |
 | encoders | Pushed 20 cm by hand | Counts and sign for each side | both sides > +5 cm |
@@ -71,6 +72,20 @@ Check these after changing `prog_init()` or the start of `prog_thread()` in
 | not a program (`fs write main.xpc junk`) | not run; `prog status` says why |
 | any, with the button pressed or `stop` typed during the countdown | does not run |
 
+## WiFi
+Check these after changing `xrp/net.c`, `link.py`, or picoOS `wifi_ap.c`, `netcon.c` or
+`dhcpd.c`. The computer has to join the robot's network, so it loses its internet unless
+it is also wired.
+
+| Check | Expect |
+|---|---|
+| Join with the wrong password, then the right one | refused, then an address from 192.168.77.10 up |
+| `python3 studio/robot_check.py --wifi` | all pass |
+| Connect from a second computer | it is told the robot is in use; the first is not disturbed |
+| Turn the computer's WiFi off while a program prints without stopping | the robot still answers over USB, and another computer can connect after about 15 s |
+| `xrp status` after sending a program | worst loop period near 11 ms, or 45-60 ms once it has been saved |
+| `net on`, then `reboot` | the network comes back with the same password |
+
 ## Manual probing
 The `xrp` shell command reads or drives any single part directly:
 
@@ -85,6 +100,7 @@ xrp servo 2 90 | xrp servo 2 free
 xrp imu | xrp imu cal
 xrp speed 20 2000
 xrp drive 30 | xrp turn 90 | xrp turn 90 0.5 enc
+net status                                   # the robot's WiFi network
 prog list | prog status | prog run <name>    # student programs, docs/studio.md
 stop
 ```

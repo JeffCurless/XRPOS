@@ -16,6 +16,9 @@
 Sends programs that only calculate and print, and compares what the robot
 prints with the Python interpreter.  Nothing moves.  The programs it stores are
 removed again.
+
+Uses the USB cable, or with --wifi the robot's own network, which this computer
+has to have joined.
 """
 
 import random
@@ -24,7 +27,7 @@ import time
 import zlib
 
 from xrpstudio.compiler import compile_source
-from xrpstudio.link import LinkError, RobotLink, SerialLink
+from xrpstudio.link import LinkError, RobotLink, SerialLink, TcpLink
 from xrpstudio.vm import VM, VMError
 
 NAME = "zz_check"
@@ -84,7 +87,7 @@ def main():
         print(f"{'PASS' if ok else 'FAIL'}  {what}" + ("" if ok else f"\n      {detail}"))
 
     try:
-        robot = RobotLink(SerialLink())
+        robot = RobotLink(TcpLink() if "--wifi" in sys.argv[1:] else SerialLink())
         before = robot.list()
         print("robot status:", robot.status())
 
