@@ -43,6 +43,10 @@ void  drivetrain_reset_encoder_position(void);
 bool  drivetrain_straight(float distance_cm, float max_effort, uint32_t timeout_ms);
 bool  drivetrain_turn(float degrees, float max_effort, uint32_t timeout_ms, bool use_imu);
 
+/* drivetrain_set_cancel — a function that straight() and turn() call every
+ * 10 ms; when it returns true they stop and return false.  NULL = none. */
+void  drivetrain_set_cancel(bool (*fn)(void));
+
 /* Conversions */
 float drivetrain_cm_s_to_rpm(float cm_s);
 float drivetrain_rpm_to_cm_s(float rpm);

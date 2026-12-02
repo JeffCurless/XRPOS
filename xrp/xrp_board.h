@@ -114,6 +114,13 @@ bool  xrp_is_initialised(void);
  *                their position. */
 void  xrp_stop_all(void);
 
+/* xrp_request_stop — what the `stop` command does: stop the motors and end
+ *                    whatever is driving them.  drivetrain_straight() and
+ *                    drivetrain_turn() return false at once; a loop that sets
+ *                    efforts itself must watch for xrp_stop_count() changing. */
+void     xrp_request_stop(void);
+uint32_t xrp_stop_count(void);
+
 bool  board_is_button_pressed(void);
 /* board_wait_for_button — wait for press then release.  timeout_ms 0 = forever.
  *                         Returns false on timeout. */

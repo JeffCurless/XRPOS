@@ -52,6 +52,18 @@ cmake -B "$dir" -DPICO_SDK_PATH="$SDK" -DPICO_BOARD="$BOARD" \
       -DCMAKE_BUILD_TYPE="$BUILD_TYPE" || { echo "BUILD FAILED: cmake" >&2; exit 1; }
 make -j"$JOBS" -C "$dir" || { echo "BUILD FAILED: make" >&2; exit 1; }
 
+# The picoOS filesystem starts 1 MB into flash (FS_FLASH_OFFSET).  The linker
+# allows the full 2 MB, so a bigger image would silently overlap it.
+elf=$(ls -t "$dir"/picoOS/src/*.elf 2>/dev/null | head -1)
+end=$(arm-none-eabi-nm "$elf" | awk '$3 == "__flash_binary_end" { print $1 }')
+[ -z "$end" ] && { echo "ERROR: cannot find the firmware size in $elf" >&2; exit 1; }
+used=$(( 0x$end - 0x10000000 ))
+if [ "$used" -gt 1048576 ]; then
+    echo "ERROR: firmware is $used bytes; over 1048576 it overlaps the filesystem" >&2
+    exit 1
+fi
+echo "Firmware: $((used / 1024)) KB of 1024 KB"
+
 uf2=$(ls -t "$dir"/picoOS/src/*.uf2 2>/dev/null | head -1)   # newest: old versions linger
 [ -z "$uf2" ] && { echo "ERROR: no .uf2 found in $dir/picoOS/src/" >&2; exit 1; }
 cp -f "$uf2" "kits/xrpos-${BOARD}-${XRPOS_VERSION}.uf2"

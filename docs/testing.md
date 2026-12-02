@@ -26,6 +26,7 @@ The shell stays usable while tests run, so `stop` (all motors off) or
 | imu | Still, then turned by hand | WHO_AM_I, gravity, gyro bias, drift, +90° turn | 0x6C; \|a\| 0.9–1.1 g; bias < 5 dps; drift < 1°/3 s; turn reads 60–120° |
 | line | White, then black | Reflectance contrast; applies calibration | black − white > 0.3 on each side |
 | range | Object at 10 cm, then 30 cm | HC-SR04 distance (median of 7) | within ±3 cm |
+| vm | — | The student program interpreter runs a built-in program | printed text matches |
 | servo | — | Servo 2 (the lever) sweeps 0/90/180/90 | person confirms with the button |
 | servo1 | — | Same for Servo 1 (not run by `all`) | person confirms |
 | encoders | Pushed 20 cm by hand | Counts and sign for each side | both sides > +5 cm |
@@ -54,6 +55,9 @@ left out, because the gyro angle is too small. The result depends on the
 wheel diameter and the gyro scale being right, so check a straight drive
 with a tape measure and a gyro turn against a marked 90° first.
 
+`stop` ends a `drivetrain_straight()` or `drivetrain_turn()` in progress, the
+demos, `turncal` and student programs.
+
 ## Manual probing
 The `xrp` shell command reads or drives any single part directly:
 
@@ -68,6 +72,7 @@ xrp servo 2 90 | xrp servo 2 free
 xrp imu | xrp imu cal
 xrp speed 20 2000
 xrp drive 30 | xrp turn 90 | xrp turn 90 0.5 enc
+prog list | prog status | prog run <name>    # student programs, docs/studio.md
 stop
 ```
 

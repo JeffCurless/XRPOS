@@ -66,7 +66,8 @@ void demo_linefollow(void *arg)
 
     const float base = 0.30f;
     const float kp   = 0.60f;
-    while (!board_is_button_pressed()) {
+    uint32_t stops = xrp_stop_count();
+    while (!board_is_button_pressed() && xrp_stop_count() == stops) {
         float err = reflectance_get_left() - reflectance_get_right();
         drivetrain_arcade(base, kp * err);
         sys_sleep(10);
@@ -84,7 +85,8 @@ void demo_avoid(void *arg)
     if (!wait_start("avoid")) { return; }
     shell_println("[avoid] running; press the button to stop");
 
-    while (!board_is_button_pressed()) {
+    uint32_t stops = xrp_stop_count();
+    while (!board_is_button_pressed() && xrp_stop_count() == stops) {
         float d = rangefinder_distance_cm();
         if (d >= 0.0f && d < 20.0f) {
             shell_print("[avoid] obstacle at %.1f cm\r\n", D(d));

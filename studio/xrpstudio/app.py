@@ -1,0 +1,697 @@
+# MIT License with Commons Clause
+#
+# Copyright (c) 2026 Jeff Curless
+#
+# Required Notice: Copyright (c) 2026 Jeff Curless.
+#
+# This software is licensed under the MIT License, subject to the Commons Clause
+# License Condition v1.0. You may use, copy, modify, and distribute this software,
+# but you may not sell the software itself, offer it as a paid service, or use it
+# in a product or service whose value derives substantially from the software
+# without prior written permission from the copyright holder.
+
+"""The XRP Studio window: an editor, the simulator and the program's output."""
+
+import keyword
+import math
+import queue
+import re
+import threading
+import time
+import tkinter as tk
+from pathlib import Path
+from tkinter import filedialog, font, messagebox, ttk
+
+from . import lang, model
+from .compiler import CompileError, compile_source
+from .link import LinkError, RobotLink, SerialLink, program_name
+from .sim import Simulation
+from .vm import VMError
+from .world import load_all
+
+EXAMPLES = Path(__file__).parent / "examples"
+FRAME_MS = 25
+SPEEDS = {"Slow": 0.5, "Normal": 1.0, "2x": 2.0, "5x": 5.0}
+MAX_OUTPUT_LINES = 1000
+SLIP = 0.3
+
+NEW_PROGRAM = "# My XRP program\n\ndrive(30)\nturn(90)\n"
+
+TOKEN = re.compile(
+    r"(?P<comment>#[^\n]*)"
+    r"|(?P<string>[fF]?(?:\"[^\"\n]*\"|'[^'\n]*'))"
+    r"|(?P<number>\b\d+(?:\.\d*)?\b)"
+    r"|(?P<word>\b[A-Za-z_]\w*\b)")
+COLORS = {"comment": "#6a737d", "string": "#0a6b3d", "number": "#9a4a00",
+          "keyword": "#a0278f", "robot": "#0b57b0"}
+
+
+class Editor(ttk.Frame):
+    """A text box with line numbers, colours and an error line."""
+
+    def __init__(self, parent, fixed, on_change):
+        super().__init__(parent)
+        self.on_change = on_change
+        self.numbers = tk.Canvas(self, width=44, background="#f0f0f0",
+                                 highlightthickness=0)
+        self.text = tk.Text(self, wrap="none", undo=True, font=fixed, width=62,
+                            background="white", foreground="#1f2328",
+                            insertbackground="black", padx=6, pady=4,
+                            borderwidth=0, highlightthickness=0)
+        self.bar = ttk.Scrollbar(self, command=self.text.yview)
+        self.text.configure(yscrollcommand=self._scrolled)
+        self.fixed = fixed
+        across = ttk.Scrollbar(self, orient="horizontal", command=self.text.xview)
+        self.text.configure(xscrollcommand=across.set)
+        across.pack(side="bottom", fill="x")
+        self.numbers.pack(side="left", fill="y")
+        self.bar.pack(side="right", fill="y")
+        self.text.pack(side="left", fill="both", expand=True)
+        for tag, color in COLORS.items():
+            self.text.tag_configure(tag, foreground=color)
+        self.text.tag_configure("running", background="#fff3c4")
+        self.text.tag_configure("error", background="#ffd7d5")
+        self.text.tag_raise("sel")
+        self.text.bind("<<Modified>>", self._modified)
+        self.text.bind("<Configure>", lambda e: self.draw_numbers())
+        self.text.bind("<Tab>", self._tab)
+        self.text.bind("<Return>", self._newline)
+        self.text.bind("<BackSpace>", self._backspace)
+
+    def get(self):
+        return self.text.get("1.0", "end-1c")
+
+    def set(self, source):
+        self.text.delete("1.0", "end")
+        self.text.insert("1.0", source)
+        self.text.edit_reset()
+        self.text.mark_set("insert", "1.0")
+        self.colour()
+        self.after_idle(self.draw_numbers)
+
+    def _scrolled(self, first, last):
+        self.bar.set(first, last)
+        self.draw_numbers()
+
+    def draw_numbers(self):
+        self.numbers.delete("all")
+        i = self.text.index("@0,0")
+        while True:
+            box = self.text.dlineinfo(i)
+            if box is None:
+                break
+            self.numbers.create_text(36, box[1], anchor="ne", font=self.fixed,
+                                     fill="#8b949e", text=i.split(".")[0])
+            nxt = self.text.index(f"{i}+1line")
+            if nxt == i:
+                break
+            i = nxt
+
+    def _modified(self, _event):
+        if self.text.edit_modified():
+            self.text.edit_modified(False)
+            self.mark("error", None)
+            self.colour()
+            self.after_idle(self.draw_numbers)
+            self.on_change()
+
+    def colour(self):
+        for tag in COLORS:
+            self.text.tag_remove(tag, "1.0", "end")
+        for n, line in enumerate(self.get().split("\n"), 1):
+            for m in TOKEN.finditer(line):
+                kind = m.lastgroup
+                if kind == "word":
+                    w = m.group()
+                    if w in lang.FUNCS or w in ("print", "range"):
+                        kind = "robot"
+                    elif keyword.iskeyword(w):
+                        kind = "keyword"
+                    else:
+                        continue
+                self.text.tag_add(kind, f"{n}.{m.start()}", f"{n}.{m.end()}")
+
+    def mark(self, tag, line):
+        self.text.tag_remove(tag, "1.0", "end")
+        if line:
+            self.text.tag_add(tag, f"{line}.0", f"{line + 1}.0")
+
+    def _tab(self, _event):
+        col = int(self.text.index("insert").split(".")[1])
+        self.text.insert("insert", " " * (4 - col % 4))
+        return "break"
+
+    def _newline(self, _event):
+        before = self.text.get("insert linestart", "insert")
+        indent = before[:len(before) - len(before.lstrip(" "))]
+        if before.split("#")[0].rstrip().endswith(":"):
+            indent += "    "
+        if self.text.tag_ranges("sel"):
+            self.text.delete("sel.first", "sel.last")
+        self.text.insert("insert", "\n" + indent)
+        self.text.see("insert")
+        return "break"
+
+    def _backspace(self, _event):
+        before = self.text.get("insert linestart", "insert")
+        if self.text.tag_ranges("sel") or not before or before.strip(" "):
+            return None
+        self.text.delete(f"insert-{(len(before) - 1) % 4 + 1}c", "insert")
+        return "break"
+
+
+class View(tk.Canvas):
+    """The world and robot from above."""
+
+    def __init__(self, parent):
+        super().__init__(parent, width=640, height=480, background="#d8dde3",
+                         highlightthickness=0)
+        self.robot = None
+        self.bind("<Configure>", lambda e: self.draw_world())
+
+    def show(self, robot):
+        self.robot = robot
+        self.draw_world()
+
+    def to_screen(self, x, y):
+        return self.ox + x * self.k, self.oy - y * self.k
+
+    def draw_world(self):
+        self.delete("all")
+        if self.robot is None:
+            return
+        w = self.robot.world
+        cw, ch, pad = self.winfo_width(), self.winfo_height(), 16
+        self.k = max(0.1, min((cw - 2 * pad) / w.width, (ch - 2 * pad) / w.height))
+        self.ox = (cw - w.width * self.k) / 2
+        self.oy = (ch + w.height * self.k) / 2
+        self.create_rectangle(*self.to_screen(0, 0), *self.to_screen(w.width, w.height),
+                              fill="white", outline="#444c56", width=3)
+        for i in range(10, int(w.width), 10):
+            self.create_line(*self.to_screen(i, 0), *self.to_screen(i, w.height),
+                             fill="#e4e8ec" if i % 50 else "#c3cad1")
+        for i in range(10, int(w.height), 10):
+            self.create_line(*self.to_screen(0, i), *self.to_screen(w.width, i),
+                             fill="#e4e8ec" if i % 50 else "#c3cad1")
+        for width, pts in w.lines:
+            self.create_line(*[c for p in pts for c in self.to_screen(*p)],
+                             fill="black", width=width * self.k,
+                             capstyle="round", joinstyle="round")
+        for x, y, bw, bh in w.boxes:
+            self.create_rectangle(*self.to_screen(x, y), *self.to_screen(x + bw, y + bh),
+                                  fill="#b98b5e", outline="#7a5630", width=2)
+        for x1, y1, x2, y2 in w.inner_walls:
+            self.create_line(*self.to_screen(x1, y1), *self.to_screen(x2, y2),
+                             fill="#444c56", width=4)
+        self.draw_robot()
+
+    def draw_robot(self):
+        self.delete("robot")
+        r = self.robot
+        if r is None:
+            return
+
+        def poly(points, **kw):
+            self.create_polygon(
+                *[c for p in points for c in self.to_screen(*r.ahead(*p))],
+                tags="robot", **kw)
+
+        def dot(forward, side, radius, **kw):
+            x, y = self.to_screen(*r.ahead(forward, side))
+            s = radius * self.k
+            self.create_oval(x - s, y - s, x + s, y + s, tags="robot", **kw)
+
+        if len(r.trail) > 1:
+            self.create_line(*[c for p in r.trail for c in self.to_screen(*p)],
+                             fill="#5aa0f2", width=2, tags="robot")
+        half = model.TRACK_WIDTH_CM / 2
+        for side in (half, -half):
+            poly([(3, side - 1), (3, side + 1), (-3, side + 1), (-3, side - 1)],
+                 fill="#24292f")
+        poly([(8, 5), (8, -5), (5, -6.5), (-7, -6.5), (-7, 6.5), (5, 6.5)],
+             fill="#c8322b" if r.touching else "#2f6fbd", outline="#1b3d66")
+        for side in (2, -2):
+            dot(8, side, 1.2, fill="#dfe5ea", outline="#57606a")
+        for side in (1, -1):
+            dot(model.LINE_AHEAD_CM, side * model.LINE_APART_CM / 2, 0.5,
+                fill="#ffd33d", outline="")
+        dot(-4, 0, 1.2, fill="#4ade80" if r.led else "#1b3d66", outline="white")
+        lever = r.servos[1]
+        if lever is not None:
+            a = math.radians(lever - 90)
+            x0, y0 = self.to_screen(*r.ahead(0, 0))
+            x1, y1 = self.to_screen(*r.ahead(7 * math.cos(a), 7 * math.sin(a)))
+            self.create_line(x0, y0, x1, y1, fill="#ffd33d", width=3, tags="robot")
+
+
+class App:
+    def __init__(self, root):
+        self.root = root
+        self.path = None
+        self.dirty = False
+        self.worlds = {w.name: w for w in load_all()}
+        self.sim = None
+        self.last = None
+        self.behind = 0.0
+        self.robot = None               # RobotLink while connected
+        self.busy = False               # a worker thread is talking to the robot
+        self.todo = queue.Queue()       # work the threads hand back to the window
+        self.running_source = None      # what the robot is running, if we sent it
+
+        fixed = font.nametofont("TkFixedFont").copy()
+        fixed.configure(size=12)
+        self._menu()
+        self._toolbar()
+
+        panes = ttk.PanedWindow(root, orient="horizontal")
+        panes.pack(fill="both", expand=True)
+        self.editor = Editor(panes, fixed, self._edited)
+        panes.add(self.editor, weight=1)
+        right = ttk.PanedWindow(panes, orient="vertical")
+        panes.add(right, weight=2)
+        self.view = View(right)
+        right.add(self.view, weight=3)
+        box = ttk.Frame(right)
+        self.output = tk.Text(box, height=8, font=fixed, state="disabled", wrap="word",
+                              background="#1f2328", foreground="#e6edf3",
+                              padx=6, pady=4, borderwidth=0, highlightthickness=0)
+        self.output.tag_configure("error", foreground="#ff9b93")
+        self.output.tag_configure("note", foreground="#9fb3c8")
+        bar = ttk.Scrollbar(box, command=self.output.yview)
+        self.output.configure(yscrollcommand=bar.set)
+        bar.pack(side="right", fill="y")
+        self.output.pack(fill="both", expand=True)
+        right.add(box, weight=1)
+
+        self.status = ttk.Label(root, anchor="w", padding=(8, 3))
+        self.status.pack(fill="x")
+
+        self.load_text(NEW_PROGRAM, None)
+        self.reset()
+        self.robot_says("Not connected")
+        root.protocol("WM_DELETE_WINDOW", self.quit)
+        for key, fn in (("<F5>", self.run), ("<Escape>", self.stop),
+                        ("<Control-s>", self.save), ("<Control-o>", self.open),
+                        ("<Control-n>", self.new)):
+            root.bind(key, lambda e, fn=fn: (fn(), "break")[1])
+        # Text has its own Ctrl-O and Ctrl-N; ours must win.
+        self.editor.text.bind("<Control-o>", lambda e: (self.open(), "break")[1])
+        self.editor.text.bind("<Control-n>", lambda e: (self.new(), "break")[1])
+        self.tick()
+
+    # ---- window ---------------------------------------------------------
+    def _menu(self):
+        bar = tk.Menu(self.root)
+        f = tk.Menu(bar, tearoff=False)
+        f.add_command(label="New", accelerator="Ctrl+N", command=self.new)
+        f.add_command(label="Open...", accelerator="Ctrl+O", command=self.open)
+        f.add_command(label="Save", accelerator="Ctrl+S", command=self.save)
+        f.add_command(label="Save as...", command=self.save_as)
+        f.add_separator()
+        f.add_command(label="Quit", command=self.quit)
+        bar.add_cascade(label="File", menu=f)
+        ex = tk.Menu(bar, tearoff=False)
+        for p in sorted(EXAMPLES.glob("*.py")):
+            label = p.stem.split("_", 1)[1].replace("_", " ").capitalize()
+            ex.add_command(label=label, command=lambda p=p: self.example(p))
+        bar.add_cascade(label="Examples", menu=ex)
+        h = tk.Menu(bar, tearoff=False)
+        h.add_command(label="Robot functions", command=self.help)
+        bar.add_cascade(label="Help", menu=h)
+        self.root.configure(menu=bar)
+
+    def _toolbar(self):
+        t = ttk.Frame(self.root, padding=6)
+        t.pack(fill="x")
+        self.run_button = ttk.Button(t, text="Run (F5)", command=self.run)
+        self.stop_button = ttk.Button(t, text="Stop (Esc)", command=self.stop)
+        self.xrp_button = ttk.Button(t, text="XRP button")
+        self.xrp_button.bind("<ButtonPress-1>", lambda e: self._press(True))
+        self.xrp_button.bind("<ButtonRelease-1>", lambda e: self._press(False))
+        self.world = tk.StringVar(value=next(iter(self.worlds)))
+        self.speed = tk.StringVar(value="Normal")
+        self.slip = tk.BooleanVar(value=False)
+        worlds = ttk.Combobox(t, textvariable=self.world, state="readonly", width=14,
+                              values=list(self.worlds))
+        worlds.bind("<<ComboboxSelected>>", lambda e: self.reset())
+        speeds = ttk.Combobox(t, textvariable=self.speed, state="readonly", width=8,
+                              values=list(SPEEDS))
+        for w in (self.run_button, self.stop_button,
+                  ttk.Button(t, text="Reset", command=self.reset),
+                  self.xrp_button,
+                  ttk.Label(t, text="   World"), worlds,
+                  ttk.Label(t, text="   Speed"), speeds,
+                  ttk.Checkbutton(t, text="Slippery floor", variable=self.slip,
+                                  command=self._set_slip)):
+            w.pack(side="left", padx=3)
+
+        t = ttk.Frame(self.root, padding=(6, 0, 6, 6))
+        t.pack(fill="x")
+        self.connect_button = ttk.Button(t, text="Connect", command=self.connect)
+        self.send_button = ttk.Button(t, text="Send", command=self.send)
+        self.robot_run_button = ttk.Button(t, text="Send and run",
+                                           command=lambda: self.send(run=True))
+        self.robot_stop_button = ttk.Button(t, text="Stop robot",
+                                            command=self.stop_robot)
+        self.robot_label = ttk.Label(t)
+        for w in (ttk.Label(t, text="Real robot"), self.connect_button,
+                  self.send_button, self.robot_run_button, self.robot_stop_button,
+                  self.robot_label):
+            w.pack(side="left", padx=3)
+
+    def _edited(self):
+        if not self.dirty:
+            self.dirty = True
+            self.title()
+
+    def title(self):
+        name = self.path.name if self.path else "Untitled"
+        self.root.title(f"{'*' if self.dirty else ''}{name} - XRP Studio")
+
+    def write(self, text, tag=None):
+        o = self.output
+        at_end = o.yview()[1] > 0.99
+        o.configure(state="normal")
+        o.insert("end", text + "\n", tag or ())
+        extra = int(o.index("end-1c").split(".")[0]) - MAX_OUTPUT_LINES
+        if extra > 0:
+            o.delete("1.0", f"{extra + 1}.0")
+        o.configure(state="disabled")
+        if at_end or tag == "error":
+            o.see("end")
+
+    def clear_output(self):
+        self.output.configure(state="normal")
+        self.output.delete("1.0", "end")
+        self.output.configure(state="disabled")
+
+    # ---- files ----------------------------------------------------------
+    def load_text(self, source, path):
+        self.editor.set(source)
+        self.root.update_idletasks()    # let the change event arrive first
+        self.editor.text.edit_modified(False)
+        self.path = path
+        self.dirty = False
+        self.title()
+
+    def may_discard(self):
+        """Offer to save. False means the user changed their mind."""
+        if not self.dirty:
+            return True
+        answer = messagebox.askyesnocancel(
+            "XRP Studio", "Save the changes to your program first?")
+        if answer is None:
+            return False
+        return self.save() if answer else True
+
+    def new(self):
+        if self.may_discard():
+            self.stop()
+            self.load_text(NEW_PROGRAM, None)
+
+    def example(self, path):
+        if self.may_discard():
+            self.stop()
+            self.load_text(path.read_text(encoding="utf-8"), None)
+            want = {"2_avoid": "Obstacles", "3_line_follow": "Line course",
+                    "5_maze": "Maze"}.get(path.stem, "Open floor")
+            self.world.set(want)
+            self.reset()
+
+    def open(self):
+        if not self.may_discard():
+            return
+        name = filedialog.askopenfilename(
+            filetypes=[("Python programs", "*.py"), ("All files", "*")])
+        if not name:
+            return
+        try:
+            source = Path(name).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            messagebox.showerror("XRP Studio", f"Cannot open {name}:\n{e}")
+            return
+        self.stop()
+        self.load_text(source, Path(name))
+
+    def save(self):
+        return self._save_to(self.path) if self.path else self.save_as()
+
+    def save_as(self):
+        name = filedialog.asksaveasfilename(
+            defaultextension=".py", filetypes=[("Python programs", "*.py")])
+        return self._save_to(Path(name)) if name else False
+
+    def _save_to(self, path):
+        try:
+            path.write_text(self.editor.get().rstrip("\n") + "\n", encoding="utf-8")
+        except OSError as e:
+            messagebox.showerror("XRP Studio", f"Cannot save {path}:\n{e}")
+            return False
+        self.path, self.dirty = path, False
+        self.title()
+        return True
+
+    def quit(self):
+        if self.may_discard():
+            if self.robot:
+                self.robot.close()
+            self.root.destroy()
+
+    # ---- running --------------------------------------------------------
+    def run(self):
+        self.reset()
+        self.clear_output()
+        try:
+            prog = compile_source(self.editor.get())
+        except CompileError as e:
+            self.show_error(e)
+            return
+        self.sim.start(prog)
+        self.last = time.monotonic()
+        self.behind = 0.0
+
+    def stop(self):
+        if self.sim and self.sim.running:
+            self.sim.stop()
+            self.write("Stopped.", "note")
+
+    def reset(self):
+        if self.sim:
+            self.sim.stop()
+        self.sim = Simulation(self.worlds[self.world.get()],
+                              SLIP if self.slip.get() else 0.0, self.write)
+        self.editor.mark("running", None)
+        self.editor.mark("error", None)
+        self.view.show(self.sim.robot)
+
+    def _press(self, down):
+        self.sim.robot.button = down
+
+    def _set_slip(self):
+        self.sim.robot.slip = SLIP if self.slip.get() else 0.0
+
+    def show_error(self, e):
+        self.write(f"Line {e.line}: {e.message}", "error")
+        self.editor.mark("running", None)
+        self.editor.mark("error", e.line)
+        self.editor.text.see(f"{e.line}.0")
+
+    def tick(self):
+        """Called many times a second: catch the simulation up with the clock."""
+        try:
+            self._tick()
+            self._robot_tick()
+        finally:
+            self.root.after(FRAME_MS, self.tick)
+
+    def _tick(self):
+        now = time.monotonic()
+        passed = min(0.1, now - (self.last or now))     # do not race after a pause
+        self.last = now
+        was_running = self.sim.running
+        self.behind += passed * 1000 * SPEEDS[self.speed.get()]
+        ms, self.behind = int(self.behind), self.behind % 1
+        try:
+            self.sim.advance(ms)
+        except VMError as e:
+            self.show_error(e)
+            was_running = False
+        if was_running and not self.sim.running:
+            self.write("Finished.", "note")
+        self.editor.mark("running", self.sim.line)
+        self.view.draw_robot()
+        self._show_status()
+        busy = self.sim.running
+        self.stop_button.state(["!disabled" if busy else "disabled"])
+
+    def _show_status(self):
+        r = self.sim.robot
+        state = "Ready"
+        if self.sim.running:
+            state = "Waiting for the XRP button" if r.waiting_for_button else "Running"
+        d = r.range_cm()
+        self.status.configure(text=(
+            f"{state}    time {self.sim.program_ms / 1000:.1f} s    "
+            f"distance {d:.0f} cm    "
+            f"line {r.line(1):.2f} {r.line(-1):.2f}    yaw {r.yaw:.0f}\u00b0    "
+            f"speed {self._cm_s(r.left):.0f} {self._cm_s(r.right):.0f} cm/s"
+            + ("    touching a wall" if r.touching else "")))
+
+    @staticmethod
+    def _cm_s(wheel):
+        return wheel.rpm / 60 * model.WHEEL_CIRC_CM
+
+    # ---- the real robot -------------------------------------------------
+    # Talking to the robot takes time, so it happens on worker threads.  They
+    # never touch the window: they put functions in self.todo, and
+    # _robot_tick() calls those on the window's own thread.
+
+    def robot_says(self, text):
+        self.robot_label.configure(text=text)
+        on = self.robot is not None
+        self.connect_button.configure(text="Disconnect" if on else "Connect")
+        self.connect_button.state(["disabled" if self.busy else "!disabled"])
+        for b in (self.send_button, self.robot_run_button):
+            b.state(["!disabled" if on and not self.busy else "disabled"])
+        self.robot_stop_button.state(["!disabled" if on else "disabled"])
+
+    def in_background(self, work, then=None):
+        """Run work() on a thread, then then(result) in the window."""
+        self.busy = True
+
+        def finish(result, error):
+            self.busy = False
+            if error is not None:
+                self.robot_says("Problem: see the output" if self.robot
+                                else "Not connected")
+                self.write(f"Robot: {error}", "error")
+            elif then:
+                then(result)
+
+        def body():
+            result = error = None
+            try:
+                result = work()
+            except LinkError as e:
+                error = e
+            except Exception as e:          # never leave the buttons stuck
+                error = f"unexpected problem: {e!r}"
+            self.todo.put(lambda: finish(result, error))
+
+        threading.Thread(target=body, daemon=True).start()
+
+    def connect(self):
+        if self.robot is not None:
+            self.robot.close()
+            self.robot = None
+            self.robot_says("Not connected")
+            return
+
+        def connected(robot):
+            self.robot = robot
+            self.robot_says(f"Connected ({robot.link.name})")
+
+        self.in_background(lambda: RobotLink(SerialLink()), connected)
+        self.robot_says("Connecting...")
+
+    def send(self, run=False):
+        robot, source = self.robot, self.editor.get()
+        self.editor.mark("error", None)
+        try:
+            data = compile_source(source).to_bytes()
+        except CompileError as e:
+            self.show_error(e)
+            return
+        name = program_name(self.path.stem if self.path else "")
+
+        def progress(fraction):
+            self.todo.put(lambda: self.robot_label.configure(
+                text=f"Sending {name}: {fraction * 100:.0f}%"))
+
+        def work():
+            if run and robot.status().startswith("running"):
+                robot.stop()
+                time.sleep(0.5)
+            robot.send(name, data, progress)
+            if run:
+                robot.run(name)
+
+        def sent(_):
+            self.write(f"Robot: stored {name} ({len(data)} bytes)", "note")
+            if run:
+                self.running_source = source
+            else:
+                self.robot_says(f"{name} is on the robot")
+
+        self.in_background(work, sent)
+        self.robot_says(f"Sending {name}")
+
+    def stop_robot(self):
+        robot = self.robot
+
+        def body():
+            try:
+                robot.stop()
+            except LinkError as e:
+                text = f"Robot: could not stop it ({e}). Press its button!"
+                self.todo.put(lambda: self.write(text, "error"))
+
+        threading.Thread(target=body, daemon=True).start()
+
+    def _robot_tick(self):
+        while not self.todo.empty():
+            self.todo.get_nowait()()
+        for _ in range(200):                # leave time to draw
+            if self.robot is None or self.robot.events.empty() or self.busy:
+                break
+            self._robot_event(*self.robot.events.get_nowait())
+
+    def _robot_event(self, kind, text):
+        if kind == "output":
+            self.write(text)
+        elif kind == "button":
+            self.robot_says("Put the robot down and press its button")
+            self.write("Robot: press the XRP button to start. Keep still for a "
+                       "second while the gyro gets ready.", "note")
+        elif kind == "start":
+            self.robot_says("Running. Press the robot's button to stop")
+        elif kind in ("done", "stopped"):
+            self.robot_says("Finished" if kind == "done" else "Stopped")
+            self.write(f"Robot: {'finished' if kind == 'done' else 'stopped'}.", "note")
+        elif kind == "error":
+            line, _, message = text.partition(" ")
+            self.robot_says("The program had a problem")
+            self.write(f"Robot: line {line}: {message}", "error")
+            if self.running_source == self.editor.get() and line.isdigit():
+                self.editor.mark("error", int(line))
+                self.editor.text.see(f"{line}.0")
+        elif kind == "lost":
+            self.robot.close()
+            self.robot = None
+            self.robot_says("Not connected")
+            self.write(f"Robot: {text}.", "error")
+
+    # ---- help -----------------------------------------------------------
+    def help(self):
+        win = tk.Toplevel(self.root)
+        win.title("Robot functions")
+        t = tk.Text(win, width=84, height=34, wrap="word", padx=12, pady=10,
+                    font=font.nametofont("TkDefaultFont"))
+        t.tag_configure("name", font=font.nametofont("TkFixedFont"),
+                        foreground=COLORS["robot"], spacing1=6)
+        t.tag_configure("text", lmargin1=24, lmargin2=24)
+        for f in lang.FUNCS.values():
+            t.insert("end", lang.signature(f) + "\n", "name")
+            t.insert("end", f.help + "\n", "text")
+        t.insert("end", 'print("text", number)\n', "name")
+        t.insert("end", "Show something in the output. Numbers can go inside text "
+                        'too: print(f"{distance():.1f} cm")\n', "text")
+        t.configure(state="disabled")
+        t.pack(fill="both", expand=True)
+
+
+def main():
+    root = tk.Tk()
+    root.geometry("1280x760")
+    App(root)
+    root.mainloop()

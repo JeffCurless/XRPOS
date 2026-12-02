@@ -19,6 +19,8 @@
 #include "xrp/xrp.h"
 #include "kernel/syscall.h"
 
+#include <stddef.h>
+
 /* straight(): distance PID (effort per cm) + heading hold from the
  * left/right encoder difference (effort per cm of difference).
  * Values follow XRPLib's DifferentialDrive defaults. */
@@ -100,6 +102,20 @@ void drivetrain_reset_encoder_position(void)
     encoded_motor_reset_encoder_position(&xrp_right_motor);
 }
 
+static bool (*volatile s_cancel)(void);
+
+void drivetrain_set_cancel(bool (*fn)(void))
+{
+    s_cancel = fn;
+}
+
+/* Has `stop` been typed since the move began, or the cancel hook fired? */
+static bool cancelled(uint32_t stop_count)
+{
+    bool (*fn)(void) = s_cancel;
+    return xrp_stop_count() != stop_count || (fn != NULL && fn());
+}
+
 bool drivetrain_straight(float distance_cm, float max_effort, uint32_t timeout_ms)
 {
     xrp_init();
@@ -117,6 +133,7 @@ bool drivetrain_straight(float distance_cm, float max_effort, uint32_t timeout_m
     dist.tolerance       = STRAIGHT_TOL_CM;
     dist.tolerance_count = 3;
 
+    uint32_t stops = xrp_stop_count();
     uint32_t start = xrp_time_ms();
     uint32_t prev  = xrp_time_us();
     bool done = false;
@@ -124,6 +141,7 @@ bool drivetrain_straight(float distance_cm, float max_effort, uint32_t timeout_m
     while (!done) {
         if (timeout_ms != 0u && xrp_time_ms() - start > timeout_ms) { break; }
         sys_sleep(LOOP_MS);
+        if (cancelled(stops)) { break; }
 
         uint32_t now = xrp_time_us();
         float dt = (float)(now - prev) * 1.0e-6f;
@@ -170,6 +188,7 @@ bool drivetrain_turn(float degrees, float max_effort, uint32_t timeout_ms, bool 
     ang.tolerance       = TURN_TOL_DEG;
     ang.tolerance_count = 3;
 
+    uint32_t stops = xrp_stop_count();
     uint32_t start = xrp_time_ms();
     uint32_t prev  = xrp_time_us();
     bool done = false;
@@ -177,6 +196,7 @@ bool drivetrain_turn(float degrees, float max_effort, uint32_t timeout_ms, bool 
     while (!done) {
         if (timeout_ms != 0u && xrp_time_ms() - start > timeout_ms) { break; }
         sys_sleep(LOOP_MS);
+        if (cancelled(stops)) { break; }
 
         uint32_t now = xrp_time_us();
         float dt = (float)(now - prev) * 1.0e-6f;

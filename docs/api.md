@@ -60,6 +60,9 @@ void my_app(void *arg)
     drivetrain_turn(90.0f, 0.5f, 4000u, true);
 }
 ```
+`stop` in the shell makes `straight` and `turn` return `false`. A loop that sets
+efforts itself should end when `xrp_stop_count()` changes, as the demos do.
+
 To add the app:
 1. Add it to `apps/app_table.c`.
 2. Add its source file to `XRP_APP_SOURCES` in `CMakeLists.txt`.

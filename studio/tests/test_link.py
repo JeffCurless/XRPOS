@@ -1,0 +1,149 @@
+# MIT License with Commons Clause
+#
+# Copyright (c) 2026 Jeff Curless
+#
+# Required Notice: Copyright (c) 2026 Jeff Curless.
+#
+# This software is licensed under the MIT License, subject to the Commons Clause
+# License Condition v1.0. You may use, copy, modify, and distribute this software,
+# but you may not sell the software itself, offer it as a paid service, or use it
+# in a product or service whose value derives substantially from the software
+# without prior written permission from the copyright holder.
+
+"""The connection to the robot, against a pretend one."""
+
+import queue
+import unittest
+import zlib
+
+from xrpstudio.link import LinkError, RobotLink, program_name
+
+
+class FakeLink:
+    """Behaves like the XRPOS shell: echoes, prompts and answers."""
+
+    def __init__(self, lose=(), corrupt=False, old_firmware=False):
+        self.out = queue.Queue()
+        self.files, self.seen = {}, []
+        self.lose = set(lose)               # commands whose answer gets lost
+        self.corrupt, self.old = corrupt, old_firmware
+        self.typed = b""
+        self.dead = False
+
+    def read(self):
+        if self.dead:
+            raise LinkError("The robot was disconnected")
+        try:
+            return self.out.get(timeout=0.02)
+        except queue.Empty:
+            return b""
+
+    def write(self, data):
+        for ch in data:
+            if ch == 13:
+                line, self.typed = self.typed.decode(), b""
+                self.out.put(line.encode() + b"\r\n")
+                if line:
+                    self.answer(line)
+                self.out.put(b"pico> ")
+            else:
+                self.typed += bytes([ch])
+        assert len(self.typed) < 127        # SHELL_LINE_MAX
+
+    def close(self):
+        pass
+
+    def say(self, text):
+        raw = text.encode() + b"\r\n"
+        self.out.put(raw[:5])               # USB splits things anywhere
+        self.out.put(raw[5:])
+
+    def answer(self, line):
+        self.seen.append(line)
+        if self.old:
+            self.say("Unknown command: 'prog'  (type 'help')")
+            return
+        _, cmd, *args = line.split()
+        reply = f"@prog ok {cmd}"
+        if cmd == "put":
+            self.name, self.size, self.rx = args[0], int(args[1]), b""
+        elif cmd == "data":
+            at = int(args[0])
+            self.rx = self.rx[:at] + bytes.fromhex(args[1])
+        elif cmd == "end":
+            if self.corrupt:
+                self.rx = b"x" + self.rx[1:]
+            if zlib.crc32(self.rx) != int(args[0], 16) or len(self.rx) != self.size:
+                reply = "@prog err the program was damaged on the way"
+            else:
+                self.files[self.name] = self.rx
+        elif cmd == "list":
+            for n, d in self.files.items():
+                self.say(f"@prog file {n} {len(d)}")
+            reply += f" {len(self.files)}"
+        elif cmd == "status":
+            reply += " idle -: nothing has run yet"
+        if line in self.lose:
+            self.lose.discard(line)
+            return
+        self.say(reply)
+
+
+class Link(unittest.TestCase):
+    DATA = bytes(range(256)) * 2
+
+    def connect(self, **kw):
+        fake = FakeLink(**kw)
+        robot = RobotLink(fake, reply_s=0.3)
+        self.addCleanup(robot.close)
+        return fake, robot
+
+    def events(self, robot, n):
+        return [robot.events.get(timeout=1) for _ in range(n)]
+
+    def test_send_and_list(self):
+        fake, robot = self.connect()
+        done = []
+        robot.send("square", self.DATA, done.append)
+        self.assertEqual(fake.files, {"square": self.DATA})
+        self.assertEqual(done[-1], 1.0)
+        self.assertEqual(robot.list(), [("square", 512)])
+
+    def test_a_lost_answer_is_tried_again(self):
+        fake, robot = self.connect(lose=[f"prog data 48 {self.DATA[48:96].hex()}"])
+        robot.send("square", self.DATA)
+        self.assertEqual(fake.files["square"], self.DATA)
+
+    def test_damage_is_reported_and_not_stored(self):
+        fake, robot = self.connect(corrupt=True)
+        with self.assertRaisesRegex(LinkError, "damaged"):
+            robot.send("square", self.DATA)
+        self.assertEqual(fake.files, {})
+
+    def test_old_firmware(self):
+        with self.assertRaisesRegex(LinkError, "newer XRPOS"):
+            self.connect(old_firmware=True)
+
+    def test_program_output_among_prompts_and_echo(self):
+        fake, robot = self.connect()
+        fake.out.put(b"pico> prog st\r| hello 1\r\n\r|+long \xc3")
+        fake.out.put(b"\r\n\r| \xa9 end\r\n\r| \r\npico> \r@prog error 3 cannot ")
+        fake.out.put(b"divide by zero\r\n")
+        self.assertEqual(self.events(robot, 4), [
+            ("output", "hello 1"), ("output", "long \u00e9 end"), ("output", ""),
+            ("error", "3 cannot divide by zero")])
+
+    def test_unplugged(self):
+        fake, robot = self.connect()
+        fake.dead = True
+        self.assertEqual(self.events(robot, 1)[0][0], "lost")
+
+    def test_names(self):
+        for stem, want in (("square", "square"), ("my robot!", "my_robot"),
+                           ("a_very_long_name", "a_very_long"), ("\u00e9\u00e9", "program"),
+                           ("", "program"), ("1_square", "1_square")):
+            self.assertEqual(program_name(stem), want)
+
+
+if __name__ == "__main__":
+    unittest.main()

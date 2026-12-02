@@ -152,6 +152,21 @@ void xrp_init(void)
     TRACE("ready");
 }
 
+static volatile uint32_t s_stop_count;
+
+uint32_t xrp_stop_count(void)
+{
+    return s_stop_count;
+}
+
+void xrp_request_stop(void)
+{
+    /* Count first: a move that sees the old count and then sets an effort
+     * sees the new one 10 ms later and stops. */
+    s_stop_count = s_stop_count + 1u;
+    if (xrp_is_initialised()) { xrp_stop_all(); }
+}
+
 void xrp_stop_all(void)
 {
     encoded_motor_set_effort(&xrp_left_motor,  0.0f);

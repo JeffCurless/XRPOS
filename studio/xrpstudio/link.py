@@ -1,0 +1,233 @@
+# MIT License with Commons Clause
+#
+# Copyright (c) 2026 Jeff Curless
+#
+# Required Notice: Copyright (c) 2026 Jeff Curless.
+#
+# This software is licensed under the MIT License, subject to the Commons Clause
+# License Condition v1.0. You may use, copy, modify, and distribute this software,
+# but you may not sell the software itself, offer it as a paid service, or use it
+# in a product or service whose value derives substantially from the software
+# without prior written permission from the copyright holder.
+
+"""Talk to the real robot.
+
+SerialLink moves bytes over USB.  RobotLink speaks the `prog` shell command on
+top of any object with the same four methods, so a WiFi link can be added
+without changing anything else here.  apps/prog.c describes the replies.
+
+RobotLink's methods wait for the robot, so call them from a worker thread, not
+from the window's own thread.  What a running program does arrives in
+RobotLink.events, a queue of (kind, text):
+  "output"                 a line the program printed
+  "button" | "start"       waiting for the XRP button; running
+  "done" | "stopped"
+  "error"                  text is "<line> <message>"
+  "lost"                   the connection has gone
+"""
+
+import queue
+import re
+import threading
+import zlib
+
+CHUNK = 48                  # bytes of program per line (CHUNK_MAX in prog.c)
+NAME_MAX = 11
+PICO_VID = 0x2E8A
+PICO_PIDS = {0x000A, 0x0009, 0x000F}
+PROMPT = b"pico> "
+
+
+class LinkError(Exception):
+    """Something went wrong; the message is for the user."""
+
+
+def find_port():
+    """The serial port of a connected Pico, or None."""
+    try:
+        import serial.tools.list_ports as lp
+    except ImportError:
+        raise LinkError("pyserial is not installed. Install it with: "
+                        "pip install pyserial") from None
+    for p in lp.comports():
+        if p.vid == PICO_VID and p.pid in PICO_PIDS:
+            return p.device
+    return None
+
+
+class SerialLink:
+    """A USB cable."""
+
+    def __init__(self, port=None):
+        port = port or find_port()
+        if port is None:
+            raise LinkError("No XRP found. Check the USB cable and that the "
+                            "robot is on")
+        import serial
+        self.name = port
+        self._errors = (serial.SerialException, OSError, TypeError)
+        try:
+            self._ser = serial.Serial(port, 115200, timeout=0.1, write_timeout=3,
+                                      exclusive=True)
+        except (serial.SerialException, OSError) as e:
+            text = str(e)
+            if "lock" in text or "Errno 16" in text or "Access is denied" in text:
+                raise LinkError(f"{port} is being used by another program, such "
+                                f"as console.py. Close it and try again") from None
+            if "Errno 13" in text:
+                raise LinkError(f"You do not have permission to use {port}. On "
+                                f"Linux, add yourself to the 'dialout' group") from None
+            raise LinkError(f"Cannot open {port}: {text}") from None
+
+    def read(self):
+        """Some bytes, or b"" if none came for a moment."""
+        try:
+            return self._ser.read(self._ser.in_waiting or 1)
+        except self._errors as e:
+            raise LinkError("The robot was disconnected") from e
+
+    def write(self, data):
+        try:
+            self._ser.write(data)
+        except self._errors as e:
+            raise LinkError("The robot is not answering") from e
+
+    def close(self):
+        try:
+            self._ser.close()
+        except self._errors:
+            pass
+
+
+def program_name(stem):
+    """Turn a file name into one the robot accepts."""
+    name = re.sub(r"[^A-Za-z0-9_-]+", "_", stem).strip("_")[:NAME_MAX].strip("_")
+    return name or "program"
+
+
+class RobotLink:
+    def __init__(self, link, reply_s=3.0):
+        self.link = link
+        self.events = queue.Queue()
+        self._reply_s = reply_s
+        self._replies = queue.Queue()
+        self._files = []
+        self._lock = threading.Lock()       # one command at a time
+        self._closing = False
+        self._partial = b""                 # a long printed line so far
+        self._thread = threading.Thread(target=self._reader, daemon=True)
+        self._thread.start()
+        try:
+            self._hello()
+        except LinkError:
+            self.close()
+            raise
+
+    def _hello(self):
+        self.link.write(b"\r")              # finish any half-typed line
+        for attempt in range(3):            # a robot that just started is slow
+            try:
+                self.command("status")
+                return
+            except LinkError:
+                if attempt == 2:
+                    raise LinkError("The robot answers, but not to XRP Studio. "
+                                    "It may need newer XRPOS firmware (0.2.0 or "
+                                    "later)") from None
+
+    def close(self):
+        self._closing = True
+        if threading.current_thread() is not self._thread:
+            self._thread.join(timeout=1)
+        self.link.close()
+
+    # ---- incoming -------------------------------------------------------
+    def _reader(self):
+        buf = b""
+        while not self._closing:
+            try:
+                buf += self.link.read()
+            except LinkError as e:
+                if not self._closing:
+                    self._replies.put(("err", str(e)))
+                    self.events.put(("lost", str(e)))
+                return
+            *lines, buf = re.split(rb"[\r\n]", buf)
+            for line in lines:
+                self._line(line)
+
+    def _line(self, line):
+        while line.startswith(PROMPT):
+            line = line[len(PROMPT):]
+        if line[:2] in (b"| ", b"|+"):
+            self._partial += line[2:]
+            if line[:2] == b"| ":
+                self.events.put(("output", self._partial.decode("utf-8", "replace")))
+                self._partial = b""
+            return
+        if not line.startswith(b"@prog "):
+            return                          # echo, prompts, other output
+        kind, _, rest = line[6:].decode("utf-8", "replace").partition(" ")
+        if kind in ("ok", "err"):
+            self._replies.put((kind, rest))
+        elif kind == "file":
+            name, _, size = rest.rpartition(" ")
+            self._files.append((name, int(size)))
+        else:
+            self.events.put((kind, rest))
+
+    # ---- commands -------------------------------------------------------
+    def command(self, text):
+        """Send one prog command; return what follows "ok"."""
+        with self._lock:
+            return self._command(text)
+
+    def _command(self, text):
+        while not self._replies.empty():
+            self._replies.get_nowait()
+        self.link.write(f"prog {text}\r".encode("ascii"))
+        want = text.split()[0]
+        while True:
+            try:
+                kind, rest = self._replies.get(timeout=self._reply_s)
+            except queue.Empty:
+                raise LinkError("The robot did not answer") from None
+            if kind == "err":
+                raise LinkError(rest)
+            if rest.split(" ")[0] == want:  # skip a late answer to something else
+                return rest[len(want):].strip()
+
+    def send(self, name, data, progress=lambda fraction: None):
+        """Store a program on the robot as <name>.xpc."""
+        with self._lock:
+            self._command(f"put {name} {len(data)}")
+            for at in range(0, len(data), CHUNK):
+                line = f"data {at} {data[at:at + CHUNK].hex()}"
+                try:
+                    self._command(line)
+                except LinkError as e:
+                    if str(e) != "The robot did not answer":
+                        raise
+                    self._command(line)     # sending a piece twice is harmless
+                progress(min(1.0, (at + CHUNK) / len(data)))
+            self._command(f"end {zlib.crc32(data):08x}")
+
+    def run(self, name, now=False):
+        self.command(f"run {name}" + (" now" if now else ""))
+
+    def stop(self):
+        self.command("stop")
+
+    def status(self):
+        """For example "idle square: done"."""
+        return self.command("status")
+
+    def list(self):
+        """[(name, bytes)] of the programs on the robot."""
+        with self._lock:
+            self._files = []
+            self._command("list")
+            return list(self._files)
+
+    def remove(self, name):
+        self.command(f"rm {name}")

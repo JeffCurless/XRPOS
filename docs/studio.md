@@ -1,0 +1,101 @@
+# XRP Studio
+
+XRP Studio is a desktop app for students. They write a program in a small part
+of Python, watch it run on a simulated XRP, then send it to the real robot over
+USB.
+
+## Start it
+```bash
+python3 studio/run.py
+```
+It needs Python 3.10 or newer with Tkinter. On Debian or Raspberry Pi OS,
+Tkinter is the `python3-tk` package. Using a real robot also needs pyserial
+(`pip install pyserial`) and XRPOS 0.2.0 or later on the robot.
+
+## Use it
+1. Write a program, or pick one from **Examples**.
+2. Press **Run** (F5). The robot goes back to its start and runs the program.
+   The line being run is highlighted.
+3. Press **Stop** (Esc) to end it early.
+
+The **XRP button** on the toolbar is the robot's button: hold the mouse down to
+hold it. **Slippery floor** makes the wheels slip when the robot spins, as they
+did on textured tile. Turns with `turn()` use the gyro, so they still come out
+right.
+
+## Run it on the robot
+1. Plug in the USB cable and press **Connect**. Close `console.py` first: only
+   one program can use the cable.
+2. Press **Send and run**. The program is stored on the robot, which then waits.
+3. Put the robot on the floor and press **its own button**. Keep it still for a
+   second while the gyro gets ready, then it goes.
+4. To stop it, press its button again, or **Stop robot** in the app.
+
+- The motors need the battery switched on. On USB power alone, the sensors work
+  but the wheels do not turn.
+- A program that calls `button()` uses the button itself, so hold the button for
+  a second to stop it. The same goes for one waiting in `wait_button()`.
+- What the program prints, and any error, appears in the output pane.
+- **Unplug the cable before a program drives on the floor.** It can pull the robot
+  off course or stop a turn from finishing. After **Send and run** you have 2
+  minutes to unplug it and press the robot's button. The program runs without it.
+
+Programs stay on the robot after it is switched off. They are ordinary picoOS
+files, such as `square.xpc`, named after your file and cut to 11 characters. In
+the shell, `prog list` shows them, `prog run square` runs one and `prog rm square`
+removes it. Only the compiled program is stored, so keep your `.py` file.
+
+## The language
+- Numbers, variables, `+ - * / // % **`, comparisons, `and`, `or`, `not`
+- `if` / `elif` / `else`, `while`, `for i in range(...)`, `break`, `continue`
+- `def` with parameters, default values and `return`; `global`
+- `print()` with text and numbers, including `f"{x:.1f}"`
+
+There are no lists, classes, imports or text variables. **Help > Robot
+functions** lists everything the robot can do.
+
+Differences from real Python:
+- Every number is a 32-bit float, as on the robot. `True` is 1 and `False` is 0,
+  and they print that way. Whole numbers are exact up to 16,777,216.
+- `print()` shows up to 6 digits.
+- `distance()` gives 999 when nothing is in range, so `distance() < 20` is safe.
+
+## How close is the simulator?
+It runs the same control loops as the firmware, with the same constants. A test
+fails if they ever differ. These parts are measured or estimated, in `xrpstudio/model.py`:
+- how fast programs run: 2 ms for 200 instructions or one `print()`, as measured
+- how quickly the motors respond and how much the tyres drag in a turn, fitted
+  to the turn times that `xrptest turncal` measured
+- where the sensors sit on the robot, and what the line sensors read on white
+  and black. Check line-following numbers on the real floor.
+
+## Worlds
+Each file in `studio/xrpstudio/worlds/` is one world. Copy one to add your own;
+the format is described at the top of `world.py`.
+
+## Code
+| File | What it does |
+|---|---|
+| `lang.py` | The robot functions, their limits and help text |
+| `compiler.py` | Student program to pcode, with the error messages |
+| `pcode.py` | The `.xpc` file format and instruction set |
+| `vm.py` | Runs pcode in the simulator |
+| `model.py`, `sim.py`, `world.py` | The simulated robot and its floor |
+| `link.py` | The connection to the robot |
+| `app.py` | The window |
+| `../vm/xvm.c` | The interpreter on the robot; must match `vm.py` exactly |
+| `../apps/prog.c` | The `prog` shell command and the robot functions |
+
+Run the tests. With gcc installed, they also build the robot's interpreter on
+the PC and compare it with `vm.py`:
+```bash
+cd studio && python3 -m unittest
+```
+With a robot on USB, this sends it programs that only calculate and print, and
+checks the results. Nothing moves:
+```bash
+python3 studio/robot_check.py
+```
+
+To add a robot function, change `lang.py`, `sim.py`, `vm/xvm.[ch]` and
+`apps/prog.c`. Never renumber existing ones: stored programs use the numbers.

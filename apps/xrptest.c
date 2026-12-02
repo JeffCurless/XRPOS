@@ -28,6 +28,8 @@
  */
 
 #include "xrptest.h"
+#include "vmtest_prog.h"
+#include "vm/xvm.h"
 #include "xrp/xrp.h"
 #include "kernel/syscall.h"
 #include "kernel/mem.h"
@@ -482,8 +484,10 @@ static tres_t t_turncal(void)
     if (!calibrate_gyro_checked()) { return fail("gyro still drifting: was the robot moved?"); }
     board_led_set(true);
 
+    uint32_t stops = xrp_stop_count();
     for (int i = 0; i < TURNCAL_N; i++) {
-        if (board_is_button_pressed()) { break; }     /* hold to stop early */
+        if (board_is_button_pressed() ||              /* hold to stop early */
+            xrp_stop_count() != stops) { break; }
         turn_rec_t *t = &s_turn[i];
         t->target = (i % 2 == 0) ? 90.0f : -90.0f;
 
@@ -508,6 +512,58 @@ static tres_t t_turncal(void)
     return t_turnlog();
 }
 
+/* ---- vm: the student program interpreter ------------------------------- */
+
+static char     s_vm_out[160];
+static uint32_t s_vm_len;
+
+static void vmtest_print(void *ctx, const char *text, uint32_t len, bool eol)
+{
+    (void)ctx;
+    for (uint32_t i = 0; i < len + (eol ? 1u : 0u); i++) {
+        if (s_vm_len < sizeof(s_vm_out) - 1u) {
+            s_vm_out[s_vm_len++] = (i < len) ? text[i] : '/';
+        }
+    }
+    s_vm_out[s_vm_len] = '\0';
+}
+
+static bool vmtest_tick(void *ctx, uint32_t ms)
+{
+    (void)ctx;
+    sys_sleep(ms);
+    return true;
+}
+
+static bool vmtest_call(void *ctx, uint8_t id, const float *args, float *result)
+{
+    (void)ctx; (void)id; (void)args;
+    *result = 0.0f;
+    return true;
+}
+
+static tres_t t_vm(void)
+{
+    static const xvm_host_t host = { vmtest_call, vmtest_tick, vmtest_print, NULL };
+    xvm_t *vm = (xvm_t *)kmalloc(sizeof(xvm_t));
+    if (vm == NULL) { return fail("out of memory"); }
+    tres_t res = T_PASS;
+    s_vm_len = 0u;
+    const char *err = xvm_load(vm, vmtest_prog, sizeof(vmtest_prog));
+    uint32_t t0 = xrp_time_us();
+    if (err != NULL) {
+        res = fail(err);
+    } else if (xvm_run(vm, &host) != XVM_DONE) {
+        res = fail(vm->error);
+    } else {
+        shell_print("  took %u us, printed %s\r\n",
+                    (unsigned)(xrp_time_us() - t0), s_vm_out);
+        if (strcmp(s_vm_out, VMTEST_EXPECT) != 0) { res = fail("wrong output"); }
+    }
+    kfree(vm);
+    return res;
+}
+
 /* ---- table ------------------------------------------------------------- */
 
 static const test_t s_tests[] = {
@@ -516,6 +572,7 @@ static const test_t s_tests[] = {
     { "imu",      t_imu,      "WHO_AM_I, 1 g, gyro bias, yaw drift",       false },
     { "line",     t_line,     "line sensor white/black contrast",          false },
     { "range",    t_range,    "ultrasonic at 10 cm and 30 cm",             false },
+    { "vm",       t_vm,       "student program interpreter",               false },
     { "servo",    t_servo,    "servo 2 (lever) sweep",                     false },
     { "servo1",   t_servo1,   "servo 1 sweep (optional)",                  false },
     { "encoders", t_encoders, "push by hand: counts and direction",        false },

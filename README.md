@@ -42,10 +42,16 @@ run square | run linefollow | run avoid | run lever
 stop                       # all motors off
 ```
 
+## XRP Studio
+`python3 studio/run.py` opens an app for students: write a program in a small
+part of Python, run it on a simulated XRP, then send it to the robot. See `docs/studio.md`.
+
 ## Layout
 ```
 xrp/        hardware library ("XRPLib in C"); the only code that touches the Pico SDK
 apps/       app_table.c, xrptest.c (test bed), demos.c
 docs/       hardware.md (pin map), api.md (XRPLib -> C), testing.md
+vm/         interpreter for student programs (portable C)
+studio/     XRP Studio: editor, compiler and simulator (Python)
 picoOS/     kernel (submodule)
 ```

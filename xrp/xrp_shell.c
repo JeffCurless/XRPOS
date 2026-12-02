@@ -240,7 +240,7 @@ static int cmd_stop(int argc, char **argv)
 {
     (void)argc;
     (void)argv;
-    if (xrp_is_initialised()) { xrp_stop_all(); }
+    xrp_request_stop();
     shell_println("motors stopped");
     return 0;
 }
