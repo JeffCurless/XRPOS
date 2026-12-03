@@ -11,7 +11,11 @@
 # in a product or service whose value derives substantially from the software
 # without prior written permission from the copyright holder.
 
-"""Make the student book's screenshots again:  screenshots.py [name ...]
+"""Make the student book's screenshots again:  screenshots.py [--print] [name ...]
+
+--print takes the whole-window pictures again in a narrower window, for the 6 x 9 inch
+edition, so that the writing in them is still big enough to read.  They go in
+images/print.
 
 Opens the real XRP Studio window, with a clock this script controls, so every
 picture is taken at the same moment.  Only Studio's own windows are captured, with
@@ -34,6 +38,9 @@ from test_link import FakeLink                                      # noqa: E402
 from xrpstudio import app as studio                                 # noqa: E402
 
 SIZE = "1120x760"
+PRINT_SIZE = "900x640"
+PRINT = {"window", "first_running", "error", "square", "ten_squares_running",
+         "stop_at_wall"}
 
 
 class Clock:
@@ -50,10 +57,12 @@ studio.messagebox.askokcancel = lambda *a, **kw: True
 
 
 class Shooter:
-    def __init__(self, only):
+    def __init__(self, only, size=SIZE, folder="images"):
         self.only = only
+        self.folder = HERE / folder
+        self.folder.mkdir(exist_ok=True)
         self.root = tk.Tk()
-        self.root.geometry(SIZE)
+        self.root.geometry(size)
         self.app = studio.App(self.root)
         self.settle()
 
@@ -98,7 +107,7 @@ class Shooter:
             tree = run(["xwininfo", "-tree", "-id", wid], check=True,
                        capture_output=True, text=True).stdout
             wid = re.search(r"Parent window id: (0x[0-9a-f]+)", tree)[1]
-        out = HERE / "images" / f"{name}.png"
+        out = self.folder / f"{name}.png"
         run(["import", "-window", wid, "-strip", str(out)], check=True)
         print(out.name)
 
@@ -177,4 +186,8 @@ class Shooter:
 
 
 if __name__ == "__main__":
-    Shooter(set(sys.argv[1:])).all()
+    names = set(sys.argv[1:])
+    if "--print" in names:
+        Shooter(names - {"--print"} or PRINT, PRINT_SIZE, "images/print").all()
+    else:
+        Shooter(names).all()

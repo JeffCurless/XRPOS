@@ -7,7 +7,7 @@ and it is what you are about to do.
 \section{The robot}
 This is the XRP robot from above, as XRP Studio draws it.
 
-\begin{center}
+\begin{diagram}
 \begin{tikzpicture}[scale=0.3,lab/.style={text=black,font=\small,align=left,text width=3.8cm},
   ln/.style={black!55,line width=0.6pt}]
   \fill[black!85] (-3,6.75) rectangle (3,8.75) (-3,-8.75) rectangle (3,-6.75);
@@ -23,7 +23,7 @@ This is the XRP robot from above, as XRP Studio draws it.
   \draw[ln] (8.6,2.6)--(12,4.6) node[lab,right]{\textbf{Distance sensor}\\sees things in front};
   \draw[ln] (6,-1)--(12,-6) node[lab,right]{\textbf{Line sensors}\\look down at the floor};
 \end{tikzpicture}
-\end{center}
+\end{diagram}
 
 Two parts are hidden inside. The \word{gyro} feels when the robot turns, so it knows which way it
 is facing. The \word{encoders} count how far each wheel has rolled, so it knows how far it has
@@ -41,9 +41,10 @@ these parts:
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}[num/.style={circle,fill=red,text=white,font=\bfseries\small,inner sep=2pt,minimum size=15pt}]
-  \node[anchor=south west,inner sep=0,draw=black!30] (i) {\includegraphics[width=\linewidth]{images/window.png}};
+  \node[anchor=south west,inner sep=0,draw=black!30] (i) {\includegraphics[width=\linewidth]{\pic{window}}};
   \begin{scope}[x={(i.south east)},y={(i.north west)}]
-    \node[num] at (.17,.979) {1}; \node[num] at (.76,.932) {2}; \node[num] at (.82,.885) {3};
+    \forprint{\node[num] at (.21,.976) {1}; \node[num] at (.94,.920) {2}; \node[num,overlay] at (1.003,.865) {3};}
+     {\node[num] at (.17,.979) {1}; \node[num] at (.76,.932) {2}; \node[num] at (.82,.885) {3};}
     \node[num] at (.25,.5) {4}; \node[num] at (.85,.6) {5}; \node[num] at (.75,.2) {6};
     \node[num] at (.6,.016) {7};
   \end{scope}

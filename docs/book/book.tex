@@ -1,11 +1,28 @@
 % Student book for XRP Studio. Build it with ./build (needs xelatex).
 % Copyright (c) 2026 Jeff Curless. MIT License with Commons Clause: see LICENSE.
-\documentclass[12pt,letterpaper,openany]{book}
-\usepackage[inner=1.15in,outer=0.95in,top=0.9in,bottom=0.85in,headheight=16pt]{geometry}
+% "./build print" defines \printedition: 6 x 9 inch pages for a perfect-bound book,
+% with no cover page (cover.tex makes the cover) and no links.
+\ifdefined\printedition
+  \documentclass[11pt,openany]{book}
+  \usepackage[paperwidth=6in,paperheight=9in,inner=0.75in,outer=0.55in,top=0.78in,bottom=0.7in,
+    headheight=15pt,headsep=13pt,footskip=24pt]{geometry}
+  \PassOptionsToPackage{draft}{hyperref}
+  \usepackage{emptypage}
+  \widowpenalty=10000 \clubpenalty=10000
+  \AtBeginDocument{\special{pdf:docinfo << /Title (Drive! Programming the XRP Robot with XRP Studio)
+    /Author (Jeff Curless) >>}}
+  \newcommand{\pic}[1]{\generated/images/#1.png}
+  \newcommand{\forprint}[2]{#1}
+\else
+  \documentclass[12pt,letterpaper,openany]{book}
+  \usepackage[inner=1.15in,outer=0.95in,top=0.9in,bottom=0.85in,headheight=16pt]{geometry}
+  \newcommand{\pic}[1]{images/#1.png}
+  \newcommand{\forprint}[2]{#2}
+\fi
 \usepackage{fontspec}
 \setmainfont{Lato}
 \setmonofont[Scale=0.86]{DejaVu Sans Mono}
-\usepackage{xcolor,graphicx,float,booktabs,longtable,array,enumitem,tikz,listings,amssymb}
+\usepackage{xcolor,graphicx,float,booktabs,longtable,array,enumitem,tikz,listings,amssymb,adjustbox}
 \usepackage[most]{tcolorbox}
 \usepackage{titlesec,fancyhdr,caption}
 \usepackage[hidelinks,bookmarksnumbered,pdftitle={Drive! Programming the XRP Robot with XRP Studio},pdfauthor={Jeff Curless}]{hyperref}
@@ -33,7 +50,7 @@
 \emergencystretch=2em
 
 \titleformat{\chapter}[display]{\color{navy}\bfseries}
-  {\Large\color{sky}\MakeUppercase{\chaptertitlename} \thechapter}{4pt}{\Huge}
+  {\Large\color{sky}\MakeUppercase{\chaptertitlename} \thechapter}{4pt}{\Huge\raggedright}
 \titlespacing*{\chapter}{0pt}{-30pt}{12pt}
 \titleformat{\section}{\Large\bfseries\color{navy}}{}{0pt}{}
 \titlespacing*{\section}{0pt}{12pt plus 4pt}{2pt}
@@ -94,10 +111,13 @@
 
 % ---- pictures ----------------------------------------------------------
 \newcommand{\shot}[3][0.995\linewidth]{\begin{figure}[H]\centering
-  \fcolorbox{black!30}{white}{\includegraphics[width=#1]{images/#2.png}}\caption{#3}\end{figure}}
+  \fcolorbox{black!30}{white}{\includegraphics[width=#1]{\pic{#2}}}\caption{#3}\end{figure}}
 % \crop{trim}{width}{name}{caption}: part of a picture; trim is left bottom right top
 \newcommand{\crop}[4]{\begin{figure}[H]\centering
-  \fcolorbox{black!30}{white}{\includegraphics[trim=#1,clip,width=#2]{images/#3.png}}\caption{#4}\end{figure}}
+  \fcolorbox{black!30}{white}{\includegraphics[trim=#1,clip,width=#2]{\pic{#3}}}\caption{#4}\end{figure}}
+% a drawing, made smaller if it is too wide for the page
+\newenvironment{diagram}{\begin{center}\begin{adjustbox}{max width=\linewidth}}
+  {\end{adjustbox}\end{center}}
 \setlength{\fboxsep}{0pt}
 \newcommand{\fn}[2]{\texttt{#1} & #2 \\ \addlinespace[2pt]}
 \makeatletter\input{\generated/errors.tex}\makeatother
@@ -122,4 +142,5 @@
 \input{chapters/91_errors}
 \input{chapters/92_answers}
 \input{chapters/93_teachers}
+\forprint{\clearpage\ifodd\value{page}\else\thispagestyle{empty}\null\clearpage\fi}{} % an even number of pages
 \end{document}

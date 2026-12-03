@@ -1,0 +1,9 @@
+% The drawing on the cover: ten squares and the robot. Used by the book and cover.tex.
+    \foreach \a in {0,36,...,324}
+      \draw[sky,line width=2.2pt,rotate=\a,line join=round] (0,0) rectangle (4.9,4.9);
+    \begin{scope}[rotate=18,scale=0.17]
+      \fill[black] (-3,6.75) rectangle (3,8.75) (-3,-8.75) rectangle (3,-6.75);
+      \filldraw[fill=blue,draw=white,line width=1pt] (8,5)--(8,-5)--(5,-6.5)--(-7,-6.5)--(-7,6.5)--(5,6.5)--cycle;
+      \fill[white] (8,2) circle (1.2) (8,-2) circle (1.2);
+      \fill[green!70!white] (-4,0) circle (1.2);
+    \end{scope}

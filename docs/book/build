@@ -14,28 +14,64 @@
 # build: check the programs in the student book, then make the PDF
 #
 # Usage:
-#   docs/book/build               check the programs and make the PDF
-#   docs/book/build screenshots   take the screenshots again first
+#   docs/book/build               check the programs and make the letter-size PDF
+#   docs/book/build print [T]     make the 6 x 9 inch edition for perfect binding: the
+#                                 inside pages and the cover.  T is the thickness of one
+#                                 page (half a sheet) in inches, for the spine's width.
+#                                 Ask the printer; the default is 0.002347.
+#   docs/book/build screenshots   take the screenshots for both again, then make the
+#                                 letter-size PDF
 
 cd "$(dirname "$0")" || exit 1
 OUT=../../builds/book
-mkdir -p "$OUT/chapters"
+NAME=xrp-student-book
+DEFS=
+THICK=0.002347
 
 case "${1:-}" in
     "") ;;
-    screenshots) python3 screenshots.py || exit 1 ;;
-    *) echo "Usage: $0 [screenshots]" >&2; exit 1 ;;
+    print)
+        OUT=$OUT/print
+        NAME=xrp-student-book-6x9
+        DEFS='\def\printedition{}'
+        THICK=${2:-$THICK}
+        [[ $THICK =~ ^0?\.[0-9]+$ ]] || { echo "Not a page thickness: $THICK" >&2; exit 1; } ;;
+    screenshots) python3 screenshots.py && python3 screenshots.py --print || exit 1 ;;
+    *) echo "Usage: $0 [print [page thickness] | screenshots]" >&2; exit 1 ;;
 esac
+mkdir -p "$OUT/chapters"
+
+# tex <job> <passes> <tex code>
+tex() {
+    for ((pass = 0; pass < $2; pass++)); do
+        xelatex -interaction=nonstopmode -halt-on-error -output-directory="$OUT" \
+                -jobname="$1" "$3" > "$OUT/$1.txt" ||
+            { tail -30 "$OUT/$1.txt"; echo "BOOK BUILD FAILED" >&2; exit 1; }
+    done
+    grep -E "undefined|Missing character|Overfull" "$OUT/$1.txt"
+    cp -f "$OUT/$1.pdf" . || exit 1
+    echo "Done: docs/book/$1.pdf"
+}
 
 python3 check.py "$OUT" > "$OUT/check.txt" ||
     { cat "$OUT/check.txt"; echo "BOOK CHECK FAILED" >&2; exit 1; }
 
-for pass in 1 2 3; do       # the contents and page numbers need several passes
-    xelatex -interaction=nonstopmode -halt-on-error -output-directory="$OUT" \
-            "\\def\\generated{$OUT}\\input{book.tex}" > "$OUT/xelatex.txt" ||
-        { tail -30 "$OUT/xelatex.txt"; echo "BOOK BUILD FAILED" >&2; exit 1; }
-done
-pdf=$(ls -t "$OUT"/*.pdf | head -1)
-cp -f "$pdf" xrp-student-book.pdf
-grep -E "undefined|Missing character|Overfull" "$OUT/xelatex.txt"
-echo "Done: docs/book/xrp-student-book.pdf"
+if [ -n "$DEFS" ]; then
+    # Printers want 300 dots per inch.  Make every dot bigger, so that the pictures stay
+    # sharp.  The narrower ones in images/print take the place of those in images.
+    mkdir -p "$OUT/images"
+    for f in images/*.png images/print/*.png; do
+        convert "$f" -filter point -resize 400% -units PixelsPerInch -density 288 \
+                "$OUT/images/$(basename "$f")" || exit 1
+    done
+fi
+
+# the contents and page numbers need several passes
+tex "$NAME" 3 "\\def\\generated{$OUT}$DEFS\\input{book.tex}"
+
+if [ -n "$DEFS" ]; then
+    pages=$(pdfinfo "$NAME.pdf" | awk '/^Pages/ {print $2}')
+    spine=$(awk "BEGIN {printf \"%.3f\", $pages * $THICK}")
+    tex "$NAME-cover" 2 "\\def\\spine{${spine}in}\\input{cover.tex}"
+    echo "$pages pages, spine $spine in"
+fi

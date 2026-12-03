@@ -49,6 +49,7 @@ over USB or the robot's own WiFi network. See `docs/studio.md`.
 
 `docs/book/xrp-student-book.pdf` is a book that teaches students to program the robot
 with it, from a first program to a maze. `docs/book/build` makes it again (needs `xelatex`).
+`docs/book/build print` makes a 6 x 9 inch edition and its cover, to print as a bound book.
 
 ## Layout
 ```

@@ -1,0 +1,59 @@
+% Wraparound cover for the 6 x 9 inch edition: back, spine and front, with 1/8 inch bleed.
+% ./build print sets \spine, the spine's width, from the number of pages.
+% Copyright (c) 2026 Jeff Curless. MIT License with Commons Clause: see LICENSE.
+\documentclass{article}
+\usepackage{calc}
+\newlength{\spinew}\setlength{\spinew}{\spine}
+\newlength{\wrapw}\setlength{\wrapw}{12.25in+\spinew}
+\usepackage[paperwidth=\wrapw,paperheight=9.25in,margin=0pt]{geometry}
+\usepackage{fontspec,xcolor,tikz,enumitem}
+\setmainfont{Lato}
+\definecolor{navy}{HTML}{1B3D66}
+\definecolor{blue}{HTML}{0B57B0}
+\definecolor{sky}{HTML}{5AA0F2}
+\usetikzlibrary{calc}
+\pagestyle{empty}
+\special{pdf:docinfo << /Title (Drive! Programming the XRP Robot with XRP Studio: cover) /Author (Jeff Curless) >>}
+\begin{document}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[navy] (current page.south west) rectangle (current page.north east);
+  % front, centered on its trimmed page
+  \coordinate (F) at ($(current page.south east)+(-3.125in,4.625in)$);
+  \node[white,font=\fontsize{66}{70}\selectfont\bfseries] at ($(F)+(0,3.1in)$) {Drive!};
+  \node[sky!60!white,font=\fontsize{16}{21}\selectfont,align=center] at ($(F)+(0,2.2in)$)
+    {Programming the XRP Robot\\with XRP Studio};
+  \begin{scope}[shift={($(F)+(0,-.65in)$)},scale=.82]
+    \input{flower}
+  \end{scope}
+  \node[white,font=\fontsize{12}{15}\selectfont] at ($(F)+(0,-3.35in)$) {A first programming book for students};
+  \node[white,font=\fontsize{14}{17}\selectfont\bfseries] at ($(F)+(0,-3.75in)$) {Jeff Curless};
+  % spine, reading from top to bottom; printers want 1/16 inch clear on each side of the
+  % words, so a thinner one stays plain
+  \ifdim\spinew>0.23in
+    \node[white,rotate=-90,inner sep=0pt,font=\fontsize{7.5}{8}\selectfont] at (current page.center)
+      {\makebox[7.6in]{\textbf{DRIVE!}\quad Programming the XRP Robot with XRP Studio\hfill Jeff Curless}};
+  \fi
+  % back; the bottom 1.9 inches stay empty, for the printer's barcode
+  \node[white,anchor=north west,inner sep=0pt,text width=4.7in,align=left,font=\fontsize{11.5}{17}\selectfont]
+    at ($(current page.north west)+(.775in,-.95in)$) {%
+    {\fontsize{22}{27}\selectfont\bfseries Make a robot move.\\ Start with two lines.\par}
+    \vspace{14pt}
+    You do not need to know anything about programming. Type a short program, press Run, and watch
+    a simulated XRP robot do exactly what you told it. When it works, send it to a real one.\par
+    \vspace{12pt}
+    {\bfseries\color{sky!60!white}In this book your robot will:\par}
+    \begin{itemize}[leftmargin=14pt,itemsep=1pt,topsep=4pt,parsep=0pt,label={\color{sky}\textbullet}]
+      \item drive around a square, and then ten of them
+      \item look where it is going and steer around boxes
+      \item measure its own mistakes and fix them
+      \item follow a line on the floor
+      \item find its way through a maze
+    \end{itemize}
+    \vspace{12pt}
+    Every chapter ends with challenges to try, and the answers are at the back. There are notes for
+    teachers too.\par
+    \vspace{12pt}
+    {\color{sky!60!white}You need a computer with XRP Studio. An XRP robot is needed only from
+    chapter 6.\par}};
+\end{tikzpicture}
+\end{document}

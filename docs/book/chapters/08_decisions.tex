@@ -61,7 +61,7 @@ have seen enough.
 
 Each time around the loop, the robot asks one question:
 
-\begin{center}
+\begin{diagram}
 \begin{tikzpicture}[font=\small,box/.style={draw=navy,fill=sky!12,rounded corners=2pt,align=center,text width=48mm,inner sep=5pt},a/.style={-{Latex},navy,thick}]
   \node[box,fill=amber!12,draw=amber] (q) at (0,0) {Is something closer than 20 cm?};
   \node[box] (y) at (-3.7,-2) {\textbf{if}: say so, back up a little and turn right};
@@ -70,7 +70,7 @@ Each time around the loop, the robot asks one question:
   \draw[a] (q.west)-|node[above,pos=.25]{True}(y); \draw[a] (q.east)-|node[above,pos=.25]{False}(n);
   \draw[a] (y)|-(w); \draw[a] (n)|-(w);
 \end{tikzpicture}
-\end{center}
+\end{diagram}
 
 The robot does one side or the other, never both.
 

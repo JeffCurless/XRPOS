@@ -4,7 +4,7 @@ The same list is in Studio: choose \textbf{Help}, then \textbf{Robot functions}.
 something like \code{effort=0.5}, you may leave that number out, and 0.5 is used.
 
 {\small
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{6.1cm}>{\raggedright\arraybackslash}p{8.6cm}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.38\linewidth}>{\raggedright\arraybackslash}p{.52\linewidth}@{}}
 \toprule \textbf{Function} & \textbf{What it does} \\ \midrule \endhead
 \bottomrule \endfoot
 \input{\generated/functions.tex}
@@ -14,23 +14,27 @@ something like \code{effort=0.5}, you may leave that number out, and 0.5 is used
 \section{The language}
 \begin{snippet}
 # a comment
-size = 40                     # a variable
-for i in range(4):            # repeat 4 times; i is 0, 1, 2, 3
-while distance() > 20:        # repeat as long as this is True
-if size > 30:                 # choose
+size = 40               # a variable
+for i in range(4):      # repeat 4 times; i is 0 to 3
+while distance() > 20:  # repeat while this is True
+if size > 30:           # choose
 elif size > 20:
 else:
-def square(size):             # make a function
-    return 4 * size           # give a number back
-break                         # leave a loop early
-continue                      # go to the next time around
+def square(size):       # make a function
+    return 4 * size     # give a number back
+break                   # leave a loop early
+continue                # go to the next time around
 \end{snippet}
 
 Join questions together with \code{and}, \code{or} and \code{not}, such as
 \code{if distance() < 20 and not button():}
 
-To show a number with one decimal place, write \code{print(f"{distance():.1f} cm")}.
+To show a number with one decimal place, write:
+\begin{snippet}
+print(f"{distance():.1f} cm")
+\end{snippet}
 
+\forprint{\clearpage}{}
 \section{Different from other Python}
 If you already know some Python, these are the main differences:
 \begin{itemize}

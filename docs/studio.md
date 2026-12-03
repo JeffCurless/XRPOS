@@ -9,6 +9,12 @@ Students who are new to programming can start with the book,
 messages or simulator, run `docs/book/build screenshots`: it stops if a program or a
 main result in the book is no longer right. Read the rest of the numbers yourself.
 
+`docs/book/build print` makes the 6 x 9 inch edition for a perfect-bound book:
+`xrp-student-book-6x9.pdf` (the inside pages) and `xrp-student-book-6x9-cover.pdf` (back,
+spine and front in one piece, with 1/8 inch bleed). The spine's width depends on the paper.
+If the printer gives a page thickness, add it: `docs/book/build print 0.0025`. Run it again
+after any change to the book.
+
 ## Start it
 ```bash
 python3 studio/xrpstudio.py

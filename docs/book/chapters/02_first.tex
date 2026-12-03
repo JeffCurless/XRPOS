@@ -32,18 +32,18 @@ do. The brackets \code{( )} after the name, which are also called
 parentheses, hold the details: how \emph{far} to drive, or how \emph{much} to
 turn.
 
-\begin{center}
+\begin{diagram}
 \begin{tikzpicture}[font=\small]
   \node[font=\ttfamily\Huge] (d) {drive(30)};
   \draw[-{Latex},navy,thick] ($(d.south west)!.28!(d.south east)+(0,-.7)$) node[below]{the function's name} -- ($(d.south west)!.28!(d.south east)$);
   \draw[-{Latex},navy,thick] ($(d.south west)!.78!(d.south east)+(1,-.7)$) node[below]{how many cm} -- ($(d.south west)!.78!(d.south east)$);
 \end{tikzpicture}
-\end{center}
+\end{diagram}
 
 \section{Degrees}
 Turns are measured in \word{degrees}. All the way round is 360 degrees.
 
-\begin{center}
+\begin{diagram}
 \begin{tikzpicture}[scale=0.9,font=\small]
   \foreach \x/\a/\e/\t in {0/90/90/{turn(90)},4/180/180/{turn(180)},8/-90/-90/{turn(-90)},12/360/345/{turn(360)}}{
     \draw[black!30,-{Latex}] (\x,0)--++(1.25,0);
@@ -53,7 +53,7 @@ Turns are measured in \word{degrees}. All the way round is 360 degrees.
   \node at (0,-2.4) {quarter turn left}; \node at (4,-2.4) {half turn};
   \node at (8,-2.4) {quarter turn right}; \node at (12,-2.4) {all the way round};
 \end{tikzpicture}
-\end{center}
+\end{diagram}
 
 A \textbf{positive} number turns \textbf{left}. A \textbf{negative} number, with a minus sign,
 turns \textbf{right}.

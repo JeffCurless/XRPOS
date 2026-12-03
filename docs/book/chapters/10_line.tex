@@ -19,18 +19,18 @@ right sensor is now over the tape and sees black.
 
 So the sensors tell you which way to go: \textbf{steer towards the side that sees black}.
 
-\begin{center}
+\begin{diagram}
 \begin{tikzpicture}[scale=.62,font=\small]
   \foreach \x/\r/\t/\s in {0/-14/{left sees black}/{steer left},8/0/{both the same}/{go straight},16/14/{right sees black}/{steer right}}{
     \fill[black] (\x-.35,-2.6) rectangle (\x+.35,3.2);
     \begin{scope}[shift={(\x,-1.4)},rotate=\r]
       \fill[black!70] (-1.75,-.6) rectangle (-1.35,.6) (1.35,-.6) rectangle (1.75,.6);
-      \filldraw[fill=blue!85,draw=navy,fill opacity=.9] (-1,1.6)--(1,1.6)--(1.3,1)--(1.3,-1.4)--(-1.3,-1.4)--(-1.3,1)--cycle;
+      \filldraw[fill=blue!85,draw=navy] (-1,1.6)--(1,1.6)--(1.3,1)--(1.3,-1.4)--(-1.3,-1.4)--(-1.3,1)--cycle;
       \fill[yellow!80!orange] (-.32,1.2) circle (.2) (.32,1.2) circle (.2);
     \end{scope}
     \node at (\x,-3.7) {\t}; \node[font=\bfseries\small,navy] at (\x,-4.5) {\s};}
 \end{tikzpicture}
-\end{center}
+\end{diagram}
 
 \section{Steering}
 How does a robot with no steering wheel steer? It turns its two wheels at different speeds.
@@ -88,7 +88,7 @@ steers. Change one at a time and write down what happens:
 
 \begin{center}
 \renewcommand{\arraystretch}{1.4}
-\begin{tabular}{|c|c|>{\raggedright\arraybackslash}p{8.5cm}|}
+\begin{tabular}{|c|c|>{\raggedright\arraybackslash}p{.52\linewidth}|}
 \hline
 \textbf{Speed} & \textbf{Steering} & \textbf{What happened} \\ \hline
 15 & 12 & follows the line smoothly \\ \hline

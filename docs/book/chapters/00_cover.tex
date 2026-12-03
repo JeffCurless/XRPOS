@@ -1,0 +1,13 @@
+\begin{titlepage}
+\newgeometry{margin=0pt}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[navy] (current page.south west) rectangle (current page.north east);
+  \begin{scope}[shift={($(current page.center)+(0,-1.6)$)}]
+    \input{flower}
+  \end{scope}
+  \node[white,font=\fontsize{72}{76}\selectfont\bfseries] at ($(current page.north)+(0,-4.2)$) {Drive!};
+  \node[sky!60!white,font=\LARGE] at ($(current page.north)+(0,-6.2)$) {Programming the XRP Robot with XRP Studio};
+  \node[white,font=\large] at ($(current page.south)+(0,2)$) {A first programming book for students};
+\end{tikzpicture}
+\end{titlepage}
+\restoregeometry

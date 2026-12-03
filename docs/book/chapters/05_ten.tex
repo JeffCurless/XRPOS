@@ -30,7 +30,7 @@ Press \key{Run}. Ten squares take the robot about 103 seconds. If you do not wan
 Think of a runner on a track. The \textbf{outer loop} counts laps. The \textbf{inner loop} does the
 four sides of one lap.
 
-\begin{center}
+\begin{diagram}
 \begin{tikzpicture}[font=\small]
   \draw[navy,fill=navy!6,rounded corners=3pt,thick] (0,0) rectangle (13,-4.3);
   \node[anchor=north west,navy,font=\bfseries\small] at (.2,-.1) {Outer loop: 10 laps};
@@ -40,7 +40,7 @@ four sides of one lap.
     \node[draw=blue,fill=white,rounded corners=2pt,font=\ttfamily\footnotesize,align=center,minimum width=2.6cm] at ({-.65+2.85*\i},-2.2) {drive(40)\\turn(90)};
   \node[draw=navy,fill=white,rounded corners=2pt,font=\ttfamily\footnotesize] at (6.5,-3.7) {print("Lap", lap + 1)};
 \end{tikzpicture}
-\end{center}
+\end{diagram}
 
 For every \emph{one} time around the outer loop, the inner loop goes round \emph{four} times. So
 the robot drives along 10 × 4 = 40 sides. That is 40 × 40 = 1600 cm, or 16 meters,

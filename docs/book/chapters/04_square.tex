@@ -5,7 +5,7 @@ Now for something bigger: we want the robot to drive around a square.
 \section{Think first}
 Before you type, walk around a square yourself, or push a pencil around one. What do you do?
 
-\begin{center}
+\begin{diagram}
 \begin{tikzpicture}[scale=1,font=\small]
   \draw[sky,line width=2.5pt,-{Latex}] (0,0)--(3.8,0); \draw[sky,line width=2.5pt,-{Latex}] (4,0.1)--(4,3.8);
   \draw[sky,line width=2.5pt,-{Latex}] (3.9,4)--(.2,4); \draw[sky,line width=2.5pt,-{Latex}] (0,3.9)--(0,.2);
@@ -14,7 +14,7 @@ Before you type, walk around a square yourself, or push a pencil around one. Wha
   \node[below right] at (4,0) {turn 90}; \node[above right] at (4,4) {turn 90};
   \node[above left] at (0,4) {turn 90}; \node[below left] at (0,0) {start, and the last turn 90};
 \end{tikzpicture}
-\end{center}
+\end{diagram}
 
 Drive along a side. Turn the corner. Do that four times. The last turn matters: it leaves the
 robot facing the same way as when it started.
@@ -49,7 +49,7 @@ Lines 3 and 4 start with four spaces. This is called \word{indenting}. The inden
 \emph{inside} the loop, and they repeat. Line 5 is not indented, so it is outside the loop. It
 happens once, when the loop has finished.
 
-\begin{center}
+\begin{diagram}
 \begin{tikzpicture}[font=\small,box/.style={draw=navy,fill=sky!12,rounded corners=2pt,minimum height=8mm,minimum width=30mm,font=\ttfamily\small},
    a/.style={-{Latex},navy,thick}]
   \node[box] (q) at (0,0) {4 times yet?};
@@ -59,7 +59,7 @@ happens once, when the loop has finished.
   \draw[a] (q)--node[above]{no}(d); \draw[a] (d)--(t);
   \draw[a] (t.north)--++(0,.6)-|(q.north); \draw[a] (q)--node[right]{yes}(p);
 \end{tikzpicture}
-\end{center}
+\end{diagram}
 
 When you press Enter after a \code{:}, Studio indents the next line for you. Press Backspace to go
 back to the left edge when the loop is finished.
