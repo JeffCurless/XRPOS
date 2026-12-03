@@ -1,0 +1,125 @@
+% Student book for XRP Studio. Build it with ./build (needs xelatex).
+% Copyright (c) 2026 Jeff Curless. MIT License with Commons Clause: see LICENSE.
+\documentclass[12pt,letterpaper,openany]{book}
+\usepackage[inner=1.15in,outer=0.95in,top=0.9in,bottom=0.85in,headheight=16pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Lato}
+\setmonofont[Scale=0.86]{DejaVu Sans Mono}
+\usepackage{xcolor,graphicx,float,booktabs,longtable,array,enumitem,tikz,listings,amssymb}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec,fancyhdr,caption}
+\usepackage[hidelinks,bookmarksnumbered,pdftitle={Drive! Programming the XRP Robot with XRP Studio},pdfauthor={Jeff Curless}]{hyperref}
+\usetikzlibrary{arrows.meta,calc}
+
+\definecolor{navy}{HTML}{1B3D66}
+\definecolor{blue}{HTML}{0B57B0}
+\definecolor{sky}{HTML}{5AA0F2}
+\definecolor{keyw}{HTML}{A0278F}
+\definecolor{strg}{HTML}{0A6B3D}
+\definecolor{comm}{HTML}{5A636D}
+\definecolor{red}{HTML}{B3261E}
+\definecolor{amber}{HTML}{9A5B00}
+\definecolor{term}{HTML}{1F2328}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{7pt plus 2pt}
+\linespread{1.08}
+\raggedbottom
+\setlength{\intextsep}{7pt}
+\setlength{\belowcaptionskip}{-3pt}
+\setlist{itemsep=3pt,topsep=3pt,parsep=0pt}
+\setcounter{secnumdepth}{0}
+\setcounter{tocdepth}{0}
+\emergencystretch=2em
+
+\titleformat{\chapter}[display]{\color{navy}\bfseries}
+  {\Large\color{sky}\MakeUppercase{\chaptertitlename} \thechapter}{4pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-30pt}{12pt}
+\titleformat{\section}{\Large\bfseries\color{navy}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{12pt plus 4pt}{2pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[LE,RO]{\small\color{comm}\nouppercase{\leftmark}}
+\fancyfoot[LE,RO]{\color{navy}\bfseries\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[LE,RO]{\color{navy}\bfseries\thepage}}
+\captionsetup{font={small,color=comm},labelformat=empty,justification=centering,skip=5pt}
+
+% ---- code --------------------------------------------------------------
+\lstset{language=Python,basicstyle=\ttfamily,aboveskip=2pt,belowskip=2pt,columns=fullflexible,keepspaces=true,
+  upquote=true,showstringspaces=false,deletekeywords={print,range,min,max,abs,int,round},
+  deletekeywords=[2]{print,range,min,max,abs,int,round},
+  keywordstyle=\color{keyw},commentstyle=\color{comm},stringstyle=\color{strg},
+  emph={drive,turn,set_speed,set_effort,stop,distance,line_left,line_right,yaw,heading,
+    reset_yaw,servo,led,button,wait_button,wait,time,battery,print,range,round,abs,min,max,int},
+  emphstyle=\color{blue},numberstyle=\small\ttfamily\color{comm},numbersep=10pt}
+\tcbset{codebox/.style={enhanced,colback=white,colframe=navy!45,boxrule=0.6pt,arc=2pt,
+  left=9mm,right=2mm,top=1mm,bottom=1mm,toptitle=0.7mm,bottomtitle=0.7mm,
+  before={\par\nopagebreak\vspace{3pt}\noindent},after skip=9pt,
+  fonttitle=\small\bfseries,coltitle=navy,colbacktitle=sky!18,
+  overlay={\begin{tcbclipinterior}\fill[black!5] (interior.south west) rectangle
+    ([xshift=8mm]interior.north west);\end{tcbclipinterior}}}}
+% \prog[folder/]{name}: a whole, tested program
+\newcommand{\prog}[2][]{\begin{tcolorbox}[codebox,title={\code{#2.py}}]
+  \lstinputlisting[numbers=left]{programs/#1#2.py}\end{tcolorbox}}
+\newcommand{\answer}[2]{\begin{tcolorbox}[codebox,title={#2}]
+  \lstinputlisting[numbers=left]{programs/answers/#1.py}\end{tcolorbox}}
+\lstnewenvironment{snippet}{\lstset{xleftmargin=9mm,aboveskip=6pt,belowskip=6pt}}{}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\key}[1]{\tcbox[on line,boxsep=0pt,left=4pt,right=4pt,top=2pt,bottom=2pt,
+  colback=black!6,colframe=black!35,boxrule=0.5pt,arc=2pt]{\small\bfseries #1}}
+
+% ---- output ------------------------------------------------------------
+\newtcolorbox{screen}{colback=term,colframe=term,coltext=white,arc=2pt,
+  left=3mm,right=3mm,top=1.5mm,bottom=1.5mm,before skip=8pt,after skip=8pt,
+  fontupper=\ttfamily}
+\newcommand{\printed}[1]{\begin{tcolorbox}[colback=term,colframe=term,arc=2pt,
+  left=3mm,right=3mm,top=0mm,bottom=0mm,before skip=8pt,after skip=8pt]
+  \lstinputlisting[language={},emph={},basicstyle=\ttfamily\color{white}]{\generated/#1.out}\end{tcolorbox}}
+\newcommand{\err}[1]{\begin{screen}\color[HTML]{FF9B93}\raggedright\csname err@#1\endcsname\end{screen}}
+\newcommand{\errtext}[1]{{\leavevmode\ttfamily\color{red}\csname err@#1\endcsname}}
+
+% ---- boxes -------------------------------------------------------------
+\newtcolorbox{side}[3][]{enhanced,breakable,colback=#2!7,colframe=#2,boxrule=0pt,
+  leftrule=4pt,arc=0pt,left=4mm,right=3mm,top=2mm,bottom=2mm,before skip=10pt,
+  after skip=10pt,coltitle=#2,fonttitle=\bfseries,title={#3},attach title to upper={\par\vspace{2pt}},
+  before upper app={\setlength{\parskip}{5pt}},#1}
+\newenvironment{trythis}{\begin{side}[breakable=false]{strg}{Try this}\begin{enumerate}[leftmargin=*,topsep=0pt,partopsep=0pt]}
+  {\end{enumerate}\end{side}}
+\newenvironment{learned}{\begin{side}[breakable=false]{navy}{What you learned}\begin{itemize}[leftmargin=*,topsep=0pt,partopsep=0pt]}
+  {\end{itemize}\end{side}}
+\newenvironment{tip}{\begin{side}[breakable=false]{amber}{Good to know}}{\end{side}}
+\newenvironment{careful}{\begin{side}[breakable=false]{red}{Be careful}}{\end{side}}
+\newcommand{\word}[1]{\textbf{\color{navy}#1}}
+
+% ---- pictures ----------------------------------------------------------
+\newcommand{\shot}[3][0.995\linewidth]{\begin{figure}[H]\centering
+  \fcolorbox{black!30}{white}{\includegraphics[width=#1]{images/#2.png}}\caption{#3}\end{figure}}
+% \crop{trim}{width}{name}{caption}: part of a picture; trim is left bottom right top
+\newcommand{\crop}[4]{\begin{figure}[H]\centering
+  \fcolorbox{black!30}{white}{\includegraphics[trim=#1,clip,width=#2]{images/#3.png}}\caption{#4}\end{figure}}
+\setlength{\fboxsep}{0pt}
+\newcommand{\fn}[2]{\texttt{#1} & #2 \\ \addlinespace[2pt]}
+\makeatletter\input{\generated/errors.tex}\makeatother
+
+\begin{document}
+\frontmatter
+\input{chapters/00_front}
+\mainmatter
+\input{chapters/01_meet}
+\input{chapters/02_first}
+\input{chapters/03_errors}
+\input{chapters/04_square}
+\input{chapters/05_ten}
+\input{chapters/06_robot}
+\input{chapters/07_functions}
+\input{chapters/08_decisions}
+\input{chapters/09_better}
+\input{chapters/10_line}
+\input{chapters/11_projects}
+\appendix
+\input{chapters/90_functions}
+\input{chapters/91_errors}
+\input{chapters/92_answers}
+\input{chapters/93_teachers}
+\end{document}

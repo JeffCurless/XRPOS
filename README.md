@@ -43,15 +43,19 @@ stop                       # all motors off
 ```
 
 ## XRP Studio
-`python3 studio/run.py` opens an app for students: write a program in a small
+`python3 studio/xrpstudio.py` opens an app for students: write a program in a small
 part of Python, run it on a simulated XRP, then send it to the robot
 over USB or the robot's own WiFi network. See `docs/studio.md`.
+
+`docs/book/xrp-student-book.pdf` is a book that teaches students to program the robot
+with it, from a first program to a maze. `docs/book/build` makes it again (needs `xelatex`).
 
 ## Layout
 ```
 xrp/        hardware library ("XRPLib in C"); the only code that touches the Pico SDK
 apps/       app_table.c, xrptest.c (test bed), demos.c
 docs/       hardware.md (pin map), api.md (XRPLib -> C), testing.md
+docs/book/  the student book: text, programs, screenshots and PDF
 vm/         interpreter for student programs (portable C)
 studio/     XRP Studio: editor, compiler and simulator (Python)
 picoOS/     kernel (submodule)

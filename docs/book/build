@@ -1,0 +1,41 @@
+#!/usr/bin/bash
+# MIT License with Commons Clause
+#
+# Copyright (c) 2026 Jeff Curless
+#
+# Required Notice: Copyright (c) 2026 Jeff Curless.
+#
+# This software is licensed under the MIT License, subject to the Commons Clause
+# License Condition v1.0. You may use, copy, modify, and distribute this software,
+# but you may not sell the software itself, offer it as a paid service, or use it
+# in a product or service whose value derives substantially from the software
+# without prior written permission from the copyright holder.
+
+# build: check the programs in the student book, then make the PDF
+#
+# Usage:
+#   docs/book/build               check the programs and make the PDF
+#   docs/book/build screenshots   take the screenshots again first
+
+cd "$(dirname "$0")" || exit 1
+OUT=../../builds/book
+mkdir -p "$OUT/chapters"
+
+case "${1:-}" in
+    "") ;;
+    screenshots) python3 screenshots.py || exit 1 ;;
+    *) echo "Usage: $0 [screenshots]" >&2; exit 1 ;;
+esac
+
+python3 check.py "$OUT" > "$OUT/check.txt" ||
+    { cat "$OUT/check.txt"; echo "BOOK CHECK FAILED" >&2; exit 1; }
+
+for pass in 1 2 3; do       # the contents and page numbers need several passes
+    xelatex -interaction=nonstopmode -halt-on-error -output-directory="$OUT" \
+            "\\def\\generated{$OUT}\\input{book.tex}" > "$OUT/xelatex.txt" ||
+        { tail -30 "$OUT/xelatex.txt"; echo "BOOK BUILD FAILED" >&2; exit 1; }
+done
+pdf=$(ls -t "$OUT"/*.pdf | head -1)
+cp -f "$pdf" xrp-student-book.pdf
+grep -E "undefined|Missing character|Overfull" "$OUT/xelatex.txt"
+echo "Done: docs/book/xrp-student-book.pdf"

@@ -1,0 +1,111 @@
+\chapter{Your first program}
+
+When XRP Studio opens, a short program is already in the editor:
+
+\prog{first}
+
+\section{Run it}
+\begin{enumerate}
+  \item Guess what the robot will do.
+  \item Press \key{Run (F5)}, or the F5 key on your keyboard.
+  \item Watch the robot and the program at the same time.
+\end{enumerate}
+
+\shot{first_running}{The program is running. The yellow line is the one the robot is doing now.}
+
+The robot drove forwards, then turned to its left. It left a blue line behind it to show where it
+has been. When the last instruction was done, the output said \code{Finished.}
+
+\section{What the lines mean}
+\textbf{Line 1} starts with \texttt{\#}. That makes it a \word{comment}: a note for people. The robot
+skips it. Comments help you remember what your program is for.
+
+\textbf{Line 2} is empty. The robot skips that too.
+
+\textbf{Line 3} is \code{drive(30)}. It tells the robot to drive forwards 30 cm.
+
+\textbf{Line 4} is \code{turn(90)}. It tells the robot to turn left 90 degrees, which is a quarter
+of a full turn.
+
+\code{drive} and \code{turn} are \word{functions}. A function is something the robot knows how to
+do. The brackets \code{( )} after the name, which are also called
+parentheses, hold the details: how \emph{far} to drive, or how \emph{much} to
+turn.
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \node[font=\ttfamily\Huge] (d) {drive(30)};
+  \draw[-{Latex},navy,thick] ($(d.south west)!.28!(d.south east)+(0,-.7)$) node[below]{the function's name} -- ($(d.south west)!.28!(d.south east)$);
+  \draw[-{Latex},navy,thick] ($(d.south west)!.78!(d.south east)+(1,-.7)$) node[below]{how many cm} -- ($(d.south west)!.78!(d.south east)$);
+\end{tikzpicture}
+\end{center}
+
+\section{Degrees}
+Turns are measured in \word{degrees}. All the way round is 360 degrees.
+
+\begin{center}
+\begin{tikzpicture}[scale=0.9,font=\small]
+  \foreach \x/\a/\e/\t in {0/90/90/{turn(90)},4/180/180/{turn(180)},8/-90/-90/{turn(-90)},12/360/345/{turn(360)}}{
+    \draw[black!30,-{Latex}] (\x,0)--++(1.25,0);
+    \draw[sky,line width=2pt,-{Latex}] (\x+.75,0) arc (0:\e:.75);
+    \draw[navy,line width=2pt,-{Latex}] (\x,0)--++(\a:1.25);
+    \node[font=\ttfamily] at (\x,-1.8) {\t};}
+  \node at (0,-2.4) {quarter turn left}; \node at (4,-2.4) {half turn};
+  \node at (8,-2.4) {quarter turn right}; \node at (12,-2.4) {all the way round};
+\end{tikzpicture}
+\end{center}
+
+A \textbf{positive} number turns \textbf{left}. A \textbf{negative} number, with a minus sign,
+turns \textbf{right}.
+
+The minus sign works for driving too. \code{drive(-20)} goes \textbf{backwards} 20 cm.
+
+\section{Order matters}
+The robot does line 3, \emph{finishes} it, and only then does line 4. Swap the two lines:
+
+\begin{snippet}
+turn(90)
+drive(30)
+\end{snippet}
+
+Guess what will happen, then run it. The instructions are the same, but the robot ends up in a
+different place.
+
+\section{There and back}
+Delete everything in the editor and type this:
+
+\prog{there_and_back}
+\shot[0.58\linewidth]{there_and_back}{The robot went out, turned around and came back.}
+
+Look closely and you will see that the two blue lines are not \emph{exactly} on top of each other.
+Robots are never perfect. In chapter 9 you will find out why, and do something about it.
+
+\section{Stop and Reset}
+\begin{itemize}
+  \item \key{Stop (Esc)} ends the program early.
+  \item \key{Reset} puts the robot back at its start and wipes away the blue line. \key{Run} does
+    this for you every time.
+  \item \textbf{Speed} makes the simulation faster or slower. It does not change what the robot
+    does, only how long you wait. \textbf{Slow} is good for finding mistakes.
+\end{itemize}
+
+\section{Save your work}
+Choose \textbf{File}, then \textbf{Save as...}, and give your program a name such as
+\code{there_and_back}. Studio adds \code{.py} to the end. The name then appears at the top of
+the window.
+
+If there is a star (\code{*}) in front of the name, you have changes that are not saved yet. Press
+Ctrl+S to save them.
+
+\begin{trythis}
+  \item Make the robot draw a capital \textbf{L}.
+  \item Make the robot drive forwards 40 cm and then return to its start \emph{without turning}.
+  \item Draw a zigzag, like a staircase. You will need both left and right turns.
+\end{trythis}
+
+\begin{learned}
+  \item \code{drive(30)} drives 30 cm. \code{drive(-30)} goes backwards.
+  \item \code{turn(90)} turns left. \code{turn(-90)} turns right.
+  \item Instructions run from top to bottom, one at a time.
+  \item A line that starts with \texttt{\#} is a comment for people to read.
+\end{learned}

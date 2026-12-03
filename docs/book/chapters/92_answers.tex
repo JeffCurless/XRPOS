@@ -1,0 +1,67 @@
+\chapter{Answers}
+
+These are not the only right answers. If yours does the job, it is right too.
+
+\section{Chapter 1}
+\textbf{1.} It measures how far it is from the front of the robot to the wall ahead.
+
+\section{Chapter 2}
+\answer{letter_l}{1. A letter L (it is lying on its side)}
+\answer{backwards}{2. There and back without turning}
+\answer{zigzag}{3. A zigzag}
+
+\section{Chapter 3}
+\textbf{1.} The three messages, in order, are:
+\err{fix1}\err{fix2}\err{fix3}
+\answer{fixed}{1. With the mistakes fixed}
+
+\section{Chapter 4}
+\textbf{1.} Change the 40 in \code{drive(40)} to a smaller number.
+\answer{triangle}{2. A triangle}
+\answer{hexagon}{3. A hexagon}
+\answer{star}{4. A star: twice round is 720 degrees, and 720 ÷ 5 = 144}
+
+\section{Chapter 5}
+\answer{right_squares}{1. Ten squares to the right}
+\answer{countdown}{2. Counting down}
+\answer{fast_squares}{3. Faster driving}
+\textbf{3.} In the simulator this takes about 95 seconds, instead of about 103. Only the driving is
+faster, not the turning.
+
+\textbf{4.} 360 ÷ 6 = 60, so use \code{range(6)} and \code{turn(60)}.
+
+\section{Chapter 6}
+There are no fixed answers here: they depend on your robot and your floor. On the simulator's
+slippery floor, the robot takes longer, because the wheels slip while it turns. The
+square still comes out well, because \code{turn} uses the gyro.
+
+\section{Chapter 7}
+\answer{spiral}{1. A square spiral}
+\answer{rectangle}{2. A rectangle}
+\textbf{3.} Try \code{shape(36, 4)}. The more sides there are, the rounder it looks. Keep the sides short.
+
+\section{Chapter 8}
+\answer{bump_count}{1. Turn away 5 times (use the Obstacles world)}
+\answer{warning_light}{2. A warning light}
+\answer{slow_near}{3. Slow down near the wall}
+\textbf{4.} One idea is to stop every few seconds, turn a little to each side, and look. Another is
+to turn by a different amount each time.
+
+\section{Chapter 9}
+\textbf{2.} Yes. On the simulator's slippery floor, the first program still ends about 23 cm away,
+and the second less than 1 cm away.
+\answer{better_triangles}{3. Ten triangles that fix every turn}
+
+\section{Chapter 10}
+\textbf{1.} In the simulator: with 15 and 3, it does not steer hard enough, and it leaves the line at the
+first bend. With 30 and 12, and with 50 and 12, it follows the line. With 60 and 12, it is
+too fast for the bend and leaves the line.
+\answer{line_timer}{2. Stop after 30 seconds}
+
+\section{Chapter 11}
+\answer{dance}{Project 1. One possible dance}
+\answer{guard}{Project 2. A guard robot}
+\answer{button_squares}{Project 3. Square on demand}
+In project 3, \code{global target} tells the function to use the \code{target} from the main program.
+Without it, a variable that is changed inside a function belongs to that function only. The
+\code{wait(1)} gives you time to take your hand away.

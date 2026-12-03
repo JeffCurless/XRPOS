@@ -1,0 +1,119 @@
+\chapter{A square}
+
+Now for something bigger: we want the robot to drive around a square.
+
+\section{Think first}
+Before you type, walk around a square yourself, or push a pencil around one. What do you do?
+
+\begin{center}
+\begin{tikzpicture}[scale=1,font=\small]
+  \draw[sky,line width=2.5pt,-{Latex}] (0,0)--(3.8,0); \draw[sky,line width=2.5pt,-{Latex}] (4,0.1)--(4,3.8);
+  \draw[sky,line width=2.5pt,-{Latex}] (3.9,4)--(.2,4); \draw[sky,line width=2.5pt,-{Latex}] (0,3.9)--(0,.2);
+  \node[below] at (2,0) {drive 40}; \node[right] at (4,2) {drive 40};
+  \node[above] at (2,4) {drive 40}; \node[left] at (0,2) {drive 40};
+  \node[below right] at (4,0) {turn 90}; \node[above right] at (4,4) {turn 90};
+  \node[above left] at (0,4) {turn 90}; \node[below left] at (0,0) {start, and the last turn 90};
+\end{tikzpicture}
+\end{center}
+
+Drive along a side. Turn the corner. Do that four times. The last turn matters: it leaves the
+robot facing the same way as when it started.
+
+\section{The long way}
+\prog{long_square}
+
+This works. Now imagine a square with sides of 30 cm instead. You would have to change four
+numbers. And what about \emph{ten} squares? That would be 80 lines of typing!
+
+\section{The short way: a loop}
+Look at the long program again. It is the same two lines, four times. When something repeats, use a
+\word{loop}. This program does the same job:
+
+\prog{square}
+\shot{square}{One square. The robot is back where it started.}
+
+\section{How the loop works}
+\begin{snippet}
+for side in range(4):
+\end{snippet}
+
+This line says ``do the next part 4 times''. Look at its pieces:
+\begin{itemize}
+  \item \code{for} starts the loop.
+  \item \code{side} is a name that we chose. It counts for us. You will use it in chapter 5.
+  \item \code{range(4)} says how many times.
+  \item The \code{:} at the end means ``here comes the part to repeat''.
+\end{itemize}
+
+Lines 3 and 4 start with four spaces. This is called \word{indenting}. The indented lines are
+\emph{inside} the loop, and they repeat. Line 5 is not indented, so it is outside the loop. It
+happens once, when the loop has finished.
+
+\begin{center}
+\begin{tikzpicture}[font=\small,box/.style={draw=navy,fill=sky!12,rounded corners=2pt,minimum height=8mm,minimum width=30mm,font=\ttfamily\small},
+   a/.style={-{Latex},navy,thick}]
+  \node[box] (q) at (0,0) {4 times yet?};
+  \node[box] (d) at (4.6,0) {drive(40)};
+  \node[box] (t) at (8.8,0) {turn(90)};
+  \node[box] (p) at (0,-1.7) {print(...)};
+  \draw[a] (q)--node[above]{no}(d); \draw[a] (d)--(t);
+  \draw[a] (t.north)--++(0,.6)-|(q.north); \draw[a] (q)--node[right]{yes}(p);
+\end{tikzpicture}
+\end{center}
+
+When you press Enter after a \code{:}, Studio indents the next line for you. Press Backspace to go
+back to the left edge when the loop is finished.
+
+\section{Talking to you: print}
+\code{print("Back at the start!")} shows a message in the output. The message goes inside quotation
+marks. The robot does not read it or understand it; it only shows it to you.
+
+\section{Loop mistakes}
+If you forget the colon, you see:
+\err{colon}
+If you forget to indent the line after it, you see:
+\err{indent}
+
+There is a sneakier mistake, with no message at all:
+
+\begin{snippet}
+for side in range(4):
+    drive(40)
+turn(90)
+\end{snippet}
+
+Here only \code{drive(40)} is in the loop. The robot drives 40 cm four times in a row, straight into
+the wall, and then turns once. The spaces changed what the program means.
+
+\section{Other shapes}
+Why does a square use \code{turn(90)}? By the time the robot is back at the start and facing the
+same way, it has turned all the way round once: 360 degrees. It did that in 4 equal turns, and
+360 ÷ 4 = 90.
+
+The same idea works for any shape with equal sides:
+
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Shape & Sides & Each turn \\ \midrule
+Triangle & 3 & 360 ÷ 3 = 120 \\
+Square & 4 & 360 ÷ 4 = 90 \\
+Pentagon & 5 & 360 ÷ 5 = 72 \\
+Hexagon & 6 & 360 ÷ 6 = ? \\ \bottomrule
+\end{tabular}
+\end{center}
+
+\begin{trythis}
+  \item Change one number to make a smaller square.
+  \item Drive around a triangle.
+  \item Drive around a hexagon with sides of 25 cm.
+  \item Harder: a five-pointed star. The robot turns all the way round \emph{twice} while it draws
+    one. How much is each of the 5 turns?
+\end{trythis}
+
+\begin{learned}
+  \item \code{for side in range(4):} repeats the indented lines 4 times.
+  \item The spaces at the start of a line show what is inside the loop.
+  \item \code{print("...")} shows a message.
+  \item For a shape with equal sides, each turn is 360 divided by the number of sides.
+\end{learned}

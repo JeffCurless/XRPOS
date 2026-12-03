@@ -1,0 +1,76 @@
+\chapter{Notes for teachers}
+
+\section{What you need}
+\begin{itemize}
+  \item \textbf{Computers} with Python 3.10 or newer and Tkinter, on Windows or Linux. For the
+    simulator, that is all.
+  \item \textbf{Robots:} XRP Beta robots with XRPOS 0.4.0 or later. (USB works from 0.2.0 and running at
+    power-on from 0.3.0.)
+  \item \textbf{For USB:} the Python package \code{pyserial} on each computer.
+\end{itemize}
+
+\section{Install XRP Studio}
+Copy the XRPOS project folder to each computer. Studio is in its \code{studio} folder and needs no
+other installation.
+
+\textbf{Windows.} Install Python from \code{python.org}, which includes Tkinter. Then, in a command
+window in the project folder:
+\begin{snippet}
+py -m pip install pyserial
+py studio\xrpstudio.py
+\end{snippet}
+
+\textbf{Debian, Ubuntu or Raspberry Pi OS:}
+\begin{snippet}
+sudo apt install python3-tk python3-serial
+python3 studio/xrpstudio.py
+\end{snippet}
+
+Try one computer with one robot before the first robot lesson, above all on Windows or on
+computers that the school manages. Check that students can save files, use the USB port and join a
+new WiFi network.
+
+On a small screen, maximize the window. If it is too short, the status line at the bottom is hidden.
+
+\section{Plan the lessons}
+\begin{center}
+\begin{tabular}{ll>{\raggedright\arraybackslash}p{7.4cm}}
+\toprule
+\textbf{Chapters} & \textbf{Needs} & \textbf{Notes} \\ \midrule
+1--5 & simulator only & One computer for one or two students. \\ \addlinespace[4pt]
+6 & robots, floor & Prepare the WiFi labels before the lesson. \\ \addlinespace[4pt]
+7--8 & simulator & Robots are useful for the challenges in chapter 8. \\ \addlinespace[4pt]
+9 & both & Needs the measurements from chapter 6. \\ \addlinespace[4pt]
+10 & both & Needs black tape about 2 cm wide on a light floor. \\ \addlinespace[4pt]
+11 & both & Projects can fill several lessons. \\ \bottomrule
+\end{tabular}
+\end{center}
+
+\section{Prepare the robots}
+\begin{enumerate}
+  \item Charge or replace the batteries. Ten squares run the motors for almost two minutes.
+  \item For WiFi, connect each robot by USB once and press \key{WiFi...}. Write the network name and
+    password on the robot. The network then starts whenever the robot is on.
+  \item Press \key{Remove start-up}, so that no robot starts a program from an earlier class.
+\end{enumerate}
+
+The robot makes its own network. It never joins the school's network or knows its password. Anyone with the robot's
+password can use the robot. \textbf{New password} in the same window changes it.
+
+Many robots in one room share the air. Each picks one of three channels. If one is slow, the project's
+\code{docs/studio.md} explains how to change its channel.
+
+\section{Floor space}
+Allow each robot 1 meter by 1 meter for one 40 cm square, and 1.5 meters by 1.5 meters for ten.
+Choose a smooth, clean floor. On textured tile the wheels slip, which makes good
+discussion but poor squares.
+
+\section{About the numbers in this book}
+The results come from the simulator, which uses the same control programs as the robot and was adjusted
+to match turn times measured on one. Grip, sensor positions and light are estimates. Expect
+real robots to differ from it, and from each other. Chapters 6 and 9 use that difference as a lesson.
+
+\section{Change this book}
+The source is in \code{docs/book} in the project. \code{docs/book/build} runs every program in the simulator,
+checks the main results and makes the PDF. It needs \code{xelatex}. With the word \code{screenshots} after it, it also
+takes new pictures of Studio.

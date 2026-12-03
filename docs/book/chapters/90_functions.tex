@@ -1,0 +1,41 @@
+\chapter{Everything the robot can do}
+
+The same list is in Studio: choose \textbf{Help}, then \textbf{Robot functions}. Where you see
+something like \code{effort=0.5}, you may leave that number out, and 0.5 is used.
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{6.1cm}>{\raggedright\arraybackslash}p{8.6cm}@{}}
+\toprule \textbf{Function} & \textbf{What it does} \\ \midrule \endhead
+\bottomrule \endfoot
+\input{\generated/functions.tex}
+\fn{print("text", number)}{Show something in the output.}
+\end{longtable}}
+
+\section{The language}
+\begin{snippet}
+# a comment
+size = 40                     # a variable
+for i in range(4):            # repeat 4 times; i is 0, 1, 2, 3
+while distance() > 20:        # repeat as long as this is True
+if size > 30:                 # choose
+elif size > 20:
+else:
+def square(size):             # make a function
+    return 4 * size           # give a number back
+break                         # leave a loop early
+continue                      # go to the next time around
+\end{snippet}
+
+Join questions together with \code{and}, \code{or} and \code{not}, such as
+\code{if distance() < 20 and not button():}
+
+To show a number with one decimal place, write \code{print(f"{distance():.1f} cm")}.
+
+\section{Different from other Python}
+If you already know some Python, these are the main differences:
+\begin{itemize}
+  \item There are no lists, classes or imports. Text can only be used inside \code{print()}.
+  \item Every number is stored in the way the robot stores it. \code{True} is 1 and \code{False} is 0, and
+    they print that way.
+  \item \code{print()} shows up to 6 digits of a number.
+\end{itemize}

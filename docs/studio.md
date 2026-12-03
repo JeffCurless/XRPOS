@@ -4,9 +4,14 @@ XRP Studio is a desktop app for students. They write a program in a small part
 of Python, watch it run on a simulated XRP, then send it to the real robot over
 USB or WiFi.
 
+Students who are new to programming can start with the book,
+[`book/xrp-student-book.pdf`](book/xrp-student-book.pdf). After changing Studio's window,
+messages or simulator, run `docs/book/build screenshots`: it stops if a program or a
+main result in the book is no longer right. Read the rest of the numbers yourself.
+
 ## Start it
 ```bash
-python3 studio/run.py
+python3 studio/xrpstudio.py
 ```
 It needs Python 3.10 or newer with Tkinter. On Debian or Raspberry Pi OS,
 Tkinter is the `python3-tk` package. Using a real robot also needs pyserial

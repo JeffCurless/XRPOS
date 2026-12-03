@@ -1,0 +1,91 @@
+\chapter{A better square}
+
+In chapter 5 your robot drove ten squares and finished about 23 cm from its start. Now you know
+enough to find out why, and to fix it.
+
+\section{Measure the problem}
+Good engineers measure before they change anything. The gyro knows how far the robot has turned
+since the program started. \code{yaw()} gives you that number in degrees. (\emph{Yaw} is the word
+sailors and pilots use for turning left and right.)
+
+\prog{measure}
+\printed{measure}
+
+We wanted 90, 180, 270 and 360. Put them side by side:
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+After turn & 1 & 2 & 3 & 4 \\ \midrule
+We wanted & 90 & 180 & 270 & 360 \\
+The robot turned & 88.8 & 177.7 & 266.5 & 355.3 \\
+Missing & 1.2 & 2.3 & 3.5 & 4.7 \\ \bottomrule
+\end{tabular}
+\end{center}
+
+Every turn stops about 1.2 degrees early. The robot thinks ``that is close enough'', and for one turn it is.
+But the missing part grows with every corner. After 40 turns it is about 46 degrees.
+
+\section{The idea}
+Suppose you are walking to a friend's house and take a few steps too few. You do not shrug and
+carry on. You look at where you \emph{are} and walk the rest.
+
+The robot can do the same. Instead of always turning 90, it asks two questions:
+\begin{enumerate}
+  \item Which way \emph{should} I be facing after this corner? Call it \code{target}.
+  \item Which way am I facing \emph{now}? That is \code{yaw()}.
+\end{enumerate}
+Then it turns the difference: \code{target - yaw()}.
+
+At the second corner the target is 180, but the robot is facing 88.8. So it turns
+180 − 88.8 = 91.2 degrees. The part that was missing from the first turn is
+put back in the second.
+
+\section{The program}
+\prog{better_squares}
+
+\begin{itemize}
+  \item Line 2: the robot starts by facing 0 degrees.
+  \item Line 6: after each side, the target goes up by 90.
+  \item Line 7: turn by however much is needed to face the target.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\fcolorbox{black!30}{white}{\includegraphics[width=.485\linewidth]{images/ten_squares_view.png}}\hfill
+\fcolorbox{black!30}{white}{\includegraphics[width=.485\linewidth]{images/better_squares_view.png}}
+\caption{Left: ten squares with \code{turn(90)}. Right: ten squares that fix every turn.}
+\end{figure}
+
+Both pictures show ten squares. On the right they are almost on top of each other, and the robot
+finishes about \textbf{1 cm} from its start instead of 23.
+
+\section{Feedback}
+What you just did has a name: \word{feedback}. The robot measures what really happened, and uses
+that to decide what to do next. Feedback is everywhere:
+\begin{itemize}
+  \item A heater measures how warm the room is, and turns itself on or off.
+  \item You look at the road while you ride a bicycle, and steer a little all the time.
+  \item \code{drive} and \code{turn} use feedback inside. They watch the encoders and the gyro to know
+    when to stop.
+\end{itemize}
+
+Feedback does not make each turn perfect. It stops the small errors from \emph{adding up}.
+
+\begin{tip}
+The gyro is not perfect either. On a real robot its answer slowly wanders, and the wheels can slip
+while driving straight. The gyro cannot see that the robot has slid sideways. So your real robot
+will still miss its start by a little.
+\end{tip}
+
+\begin{trythis}
+  \item Run both programs on the real robot and measure them as you did in chapter 6. How much
+    better is the new one?
+  \item Tick \textbf{Slippery floor} and run both programs again. Does feedback still help?
+  \item Write a program for ten triangles that fixes every turn.
+\end{trythis}
+
+\begin{learned}
+  \item \code{yaw()} tells you how many degrees the robot has turned since the start.
+  \item Measure a problem before you try to fix it.
+  \item Feedback means measuring what really happened and correcting it.
+\end{learned}

@@ -1,0 +1,69 @@
+\begin{titlepage}
+\newgeometry{margin=0pt}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[navy] (current page.south west) rectangle (current page.north east);
+  \begin{scope}[shift={($(current page.center)+(0,-1.6)$)}]
+    \foreach \a in {0,36,...,324}
+      \draw[sky,line width=2.2pt,rotate=\a,line join=round] (0,0) rectangle (4.9,4.9);
+    \begin{scope}[rotate=18,scale=0.17]
+      \fill[black] (-3,6.75) rectangle (3,8.75) (-3,-8.75) rectangle (3,-6.75);
+      \filldraw[fill=blue,draw=white,line width=1pt] (8,5)--(8,-5)--(5,-6.5)--(-7,-6.5)--(-7,6.5)--(5,6.5)--cycle;
+      \fill[white] (8,2) circle (1.2) (8,-2) circle (1.2);
+      \fill[green!70!white] (-4,0) circle (1.2);
+    \end{scope}
+  \end{scope}
+  \node[white,font=\fontsize{72}{76}\selectfont\bfseries] at ($(current page.north)+(0,-4.2)$) {Drive!};
+  \node[sky!60!white,font=\LARGE] at ($(current page.north)+(0,-6.2)$) {Programming the XRP Robot with XRP Studio};
+  \node[white,font=\large] at ($(current page.south)+(0,2)$) {A first programming book for students};
+\end{tikzpicture}
+\end{titlepage}
+\restoregeometry
+
+\thispagestyle{empty}
+\vspace*{\fill}
+{\small
+\textit{Drive! Programming the XRP Robot with XRP Studio}
+
+For XRPOS \input{../../VERSION}and the XRP Beta robot.
+
+Copyright © 2026 Jeff Curless. This book is part of the XRPOS project and has the same license:
+the MIT License with the Commons Clause. You may copy it, print it and change it. You may not
+sell it. The full text is in the project's \code{LICENSE} file.
+
+Every program in this book was run on the simulated robot in XRP Studio. The distances and times
+in the book come from there. A real robot on a real floor will give slightly different numbers.
+
+The pictures were made on a Linux computer. On Windows the buttons look a little different, but
+they are in the same places and have the same names.\par}
+\clearpage
+\tableofcontents
+
+\chapter{Before you start}
+In this book you will write programs that make a robot move. You do not need to know anything
+about programming. We start with two lines and build from there.
+
+By chapter 5 your robot will drive around a square ten times. By the end it will steer around
+boxes, follow a line and find its way through a maze.
+
+\section{What you need}
+\begin{itemize}
+  \item A computer with XRP Studio on it.
+  \item Later, from chapter 6, an XRP robot. Until then you use a simulated robot on the screen.
+\end{itemize}
+
+\section{How to use this book}
+\textbf{Type the programs yourself.} You will make typing mistakes, and fixing them is
+how you learn. Chapter 3 is all about that.
+
+\textbf{Guess first.} Before you press \key{Run}, say what you think the robot will do. If it
+does something else, you have found something to learn.
+
+\textbf{Change things.} You cannot break the simulated robot. If you wonder ``what happens if I
+change this number?'', change it and see.
+
+Look out for these boxes:
+
+\begin{side}{strg}{Try this}Challenges to do on your own. Answers are in appendix C.\end{side}
+\begin{side}{amber}{Good to know}Extra facts that help.\end{side}
+\begin{side}{red}{Be careful}Things that could hurt a robot, or your program.\end{side}
+\begin{side}{navy}{What you learned}A short list at the end of each chapter.\end{side}
