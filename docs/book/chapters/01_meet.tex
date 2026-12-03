@@ -1,0 +1,90 @@
+\chapter{Meet the robot and XRP Studio}
+
+A robot does not think. It follows instructions, one at a time, exactly as they are written. A
+list of instructions is called a \word{program}. Writing programs is called \word{programming},
+and it is what you are about to do.
+
+\section{The robot}
+This is the XRP robot from above, as XRP Studio draws it.
+
+\begin{center}
+\begin{tikzpicture}[scale=0.3,lab/.style={text=black,font=\small,align=left,text width=3.8cm},
+  ln/.style={black!55,line width=0.6pt}]
+  \fill[black!85] (-3,6.75) rectangle (3,8.75) (-3,-8.75) rectangle (3,-6.75);
+  \filldraw[fill=blue!85,draw=navy,line width=1pt] (8,5)--(8,-5)--(5,-6.5)--(-7,-6.5)--(-7,6.5)--(5,6.5)--cycle;
+  \filldraw[fill=black!10,draw=black!60] (8,2) circle (1.2) (8,-2) circle (1.2);
+  \fill[yellow!80!orange] (6,1) circle (.5) (6,-1) circle (.5);
+  \filldraw[fill=green!60!white,draw=white] (-4,0) circle (1.2);
+  \draw[yellow!80!orange,line width=2pt] (0,0)--(3.5,3);
+  \draw[-{Latex[length=3mm]},navy,line width=1.6pt] (10.5,0)--(15,0) node[right,font=\small\bfseries]{forwards};
+  \draw[ln] (-1,7.8)--(-10,9.5) node[lab,left,align=right]{\textbf{Wheels}\\one motor each};
+  \draw[ln] (-4.2,0)--(-10,0) node[lab,left,align=right]{\textbf{Light}\\can be on or off};
+  \draw[ln] (3.3,2.9)--(10,9.5) node[lab,right]{\textbf{Lever}\\an arm that can lift};
+  \draw[ln] (8.6,2.6)--(12,4.6) node[lab,right]{\textbf{Distance sensor}\\sees things in front};
+  \draw[ln] (6,-1)--(12,-6) node[lab,right]{\textbf{Line sensors}\\look down at the floor};
+\end{tikzpicture}
+\end{center}
+
+Two parts are hidden inside. The \word{gyro} feels when the robot turns, so it knows which way it
+is facing. The \word{encoders} count how far each wheel has rolled, so it knows how far it has
+gone.
+
+The real robot also has a \textbf{button} on its circuit board. You will use it to start and stop
+your programs.
+
+A \word{sensor} is a part that tells the robot something about the world. Your eyes and
+ears are sensors too.
+
+\section{Start XRP Studio}
+Your teacher will show you how to open XRP Studio on your computer. You will see one window with
+these parts:
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[num/.style={circle,fill=red,text=white,font=\bfseries\small,inner sep=2pt,minimum size=15pt}]
+  \node[anchor=south west,inner sep=0,draw=black!30] (i) {\includegraphics[width=\linewidth]{images/window.png}};
+  \begin{scope}[x={(i.south east)},y={(i.north west)}]
+    \node[num] at (.17,.979) {1}; \node[num] at (.76,.932) {2}; \node[num] at (.82,.885) {3};
+    \node[num] at (.25,.5) {4}; \node[num] at (.85,.6) {5}; \node[num] at (.75,.2) {6};
+    \node[num] at (.6,.016) {7};
+  \end{scope}
+\end{tikzpicture}
+\caption{The XRP Studio window}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Menus.} \textbf{File} opens and saves programs. \textbf{Examples} has programs to
+    look at. \textbf{Help} lists everything the robot can do.
+  \item \textbf{Simulator buttons.} These control the robot on the screen.
+  \item \textbf{Real robot buttons.} These are for a real robot. Leave them until chapter 6.
+  \item \textbf{The editor.} You type your program here. The line numbers are added for you.
+  \item \textbf{The world.} The simulated robot drives here. You are looking down from above.
+  \item \textbf{The output.} Messages from your program appear here, and so do error messages.
+  \item \textbf{The status line.} It shows what the robot is doing and what its sensors see.
+\end{enumerate}
+
+A \word{simulator} is a pretend version of something real. The simulated robot moves almost
+like the real one, but it never falls off a table.
+
+\begin{tip}
+If you cannot see the status line at the bottom, make the window taller.
+\end{tip}
+
+\section{The size of the world}
+Look at the squares drawn on the floor. Each small square is \textbf{10 cm} wide. Every fifth line
+is a little darker, so the darker lines are 50 cm apart. The whole floor is 200 cm wide and
+150 cm high.
+
+\begin{trythis}
+  \item Find the number after \textbf{distance} in the status line. What do you think the
+    robot is measuring?
+  \item Change \textbf{World} to \textbf{Obstacles}, then \textbf{Line course}, then
+    \textbf{Maze}. What changes? Go back to \textbf{Open floor} when you have finished.
+  \item Open \textbf{Help}, then \textbf{Robot functions}. Find something you would like
+    your robot to do.
+\end{trythis}
+
+\begin{learned}
+  \item A program is a list of instructions that a computer or robot follows exactly.
+  \item Sensors tell the robot about the world around it.
+  \item XRP Studio has an editor, a simulated robot and an output area.
+\end{learned}

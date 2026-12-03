@@ -1,0 +1,104 @@
+\chapter{Variables and your own functions}
+
+In this chapter your programs get shorter and more powerful. You will give names to numbers, and
+then teach the robot new words.
+
+\section{A name for a number}
+\prog{size}
+
+Line 2 makes a \word{variable}. A variable is a name that remembers a number. Here the name is
+\code{size} and the number is 40. Whenever the robot sees \code{size}, it uses 40.
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \draw[navy,thick,fill=sky!12] (0,0) rectangle (2.4,1.3);
+  \node[font=\ttfamily\Large] at (1.2,.6) {40};
+  \node[fill=navy,text=white,font=\ttfamily\small,inner sep=3pt] at (1.2,1.4) {size};
+  \node[anchor=west,text width=9cm] at (3.2,.65) {Think of a box with a label on the front.
+    The label never changes. What is in the box can.};
+\end{tikzpicture}
+\end{center}
+
+Change line 2 to \code{size = 25} and run it again. One change, and both the driving \emph{and} the
+message are right.
+
+The \code{=} sign does not mean ``is equal to''. It means ``put this number in the box''.
+
+\section{Choosing names}
+\begin{itemize}
+  \item Use a name that says what the number is. \code{size} is better than \code{x}.
+  \item Use letters, numbers and \code{_}, with no spaces, such as \code{side_length}.
+  \item A name cannot start with a number.
+  \item You cannot use the name of a robot function. If you try \code{distance = 40} you see:
+\end{itemize}
+\err{reserved}
+
+\section{Changing a variable}
+A variable can change while the program runs:
+
+\prog{growing}
+\shot[0.58\linewidth]{growing}{Five squares with sides of 10, 20, 30, 40 and 50 cm.}
+
+Line 7 looks strange if you think of math. How can \code{size} be equal to \code{size + 10}? Read it
+from right to left: ``take \code{size}, add 10, and put the answer back in \code{size}''.
+
+\begin{center}
+\begin{tabular}{lccccc}
+\toprule
+Lap & 1 & 2 & 3 & 4 & 5 \\ \midrule
+\code{size} while driving & 10 & 20 & 30 & 40 & 50 \\
+\code{size} after line 7 & 20 & 30 & 40 & 50 & 60 \\ \bottomrule
+\end{tabular}
+\end{center}
+
+\section{Teach the robot a new word}
+The robot knows \code{drive} and \code{turn}, but it does not know \code{square}. You can teach it:
+
+\prog{function}
+
+\code{def} is short for ``define''. Lines 2 to 5 say what \code{square} \emph{means}. The robot does
+not move yet. It only remembers.
+
+Line 7 \emph{uses} the new word. The robot jumps to your function, puts 20 in \code{size}, does the
+indented lines, and then comes back. Line 8 does it again with 40.
+
+This is called \word{calling} a function. You have been calling functions since your first program,
+such as \code{drive(30)}. Now you can write your own. \code{size} is called a \word{parameter}: a
+variable that gets its number when you call the function.
+
+\begin{tip}
+Put your functions at the top of the program. The robot must learn a word before you use it.
+\end{tip}
+
+\section{One function, many shapes}
+A function can have more than one parameter. Put a comma between them:
+
+\prog{shapes}
+\shot[0.58\linewidth]{shapes}{A triangle, a square and a hexagon, from one function.}
+
+Line 5 works out the turn for you, using the rule from chapter 4. The \code{/} sign means divide.
+
+\begin{center}
+\begin{tabular}{clcl}
+\toprule
+Sign & Meaning & Example & Answer \\ \midrule
+\code{+} & add & \code{20 + 5} & 25 \\
+\code{-} & take away & \code{20 - 5} & 15 \\
+\code{*} & multiply & \code{20 * 5} & 100 \\
+\code{/} & divide & \code{20 / 5} & 4 \\ \bottomrule
+\end{tabular}
+\end{center}
+
+\begin{trythis}
+  \item Use a variable that grows to drive a square \emph{spiral}. Start with a side of 10 cm and
+    make each side 5 cm longer than the last.
+  \item Write a function called \code{rectangle} with two parameters, \code{length} and
+    \code{width}.
+  \item Use \code{shape} to draw something that looks like a circle. How many sides do you need?
+\end{trythis}
+
+\begin{learned}
+  \item A variable is a name that remembers a number. It can change.
+  \item \code{size = size + 10} adds 10 to \code{size}.
+  \item \code{def} makes a new function. Parameters let it do different jobs.
+\end{learned}

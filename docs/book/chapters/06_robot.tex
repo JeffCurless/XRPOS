@@ -1,0 +1,130 @@
+\chapter{Run it on the real robot}
+
+Your program works in the simulator. Time to let it out into the world!
+
+\section{Be safe}
+\begin{careful}
+\begin{itemize}[leftmargin=*]
+  \item Run the robot \textbf{on the floor}, never on a table. It does not know where the edge is.
+  \item Clear a space. One 40 cm square needs about 1 meter by 1 meter. Ten squares need about
+    1.5 meters by 1.5 meters, because the squares drift.
+  \item Keep fingers, hair and cables away from the wheels.
+  \item Know how to stop it before you start it: \textbf{press the robot's button}.
+\end{itemize}
+\end{careful}
+
+\section{Connect with the cable}
+Open your square program from chapter 4 and save it as \code{square}. Start with one square. When
+that works, do ten.
+
+\begin{enumerate}
+  \item Plug the USB cable into the robot and the computer.
+  \item Switch the robot's battery on. With the cable alone, the sensors work but the wheels do not
+    turn.
+  \item Press \key{Connect} in the second row of buttons.
+\end{enumerate}
+
+\crop{0 684bp 110bp 34bp}{0.99\linewidth}{connected}{Connected. The other robot buttons can now be used.}
+
+The message beside the buttons tells you if it worked. Your message may look a little different: it
+shows the name of the connection. If it did not work, read the output. It tells you what to check.
+
+\section{Send it and run it}
+Press \key{Send and run}. Studio copies your program to the robot. The robot does \emph{not} move
+yet. It waits for you.
+
+\crop{0 684bp 20bp 34bp}{0.99\linewidth}{press_button}{The program is on the robot, which is waiting for its button.}
+
+\begin{enumerate}
+  \item \textbf{Unplug the cable.} A cable can pull the robot off its path. The program is stored on
+    the robot, so it does not need the computer any more. You have 2 minutes to do the next steps.
+  \item Put the robot on the floor in its clear space.
+  \item Press the robot's button and let go.
+  \item \textbf{Do not touch the robot for a second.} It is getting its gyro ready. Then it goes!
+\end{enumerate}
+
+To stop it early, press its button again.
+
+\begin{tip}
+With no cable, you cannot see what the program prints. To see it, use WiFi, which is next. If you
+are still connected, you can also press \key{Stop robot} in Studio.
+\end{tip}
+
+\section{Connect with WiFi}
+Each robot can make its own small WiFi network, so you can send programs without the
+cable. You set it up once for each robot. Your teacher may have done this already.
+
+\textbf{To set it up:} connect with the cable, then press \key{WiFi...}. Studio shows the network's
+name and password. Write them on a label on the robot.
+
+\shot[0.55\linewidth]{wifi}{An example. Your robot has its own name and password.}
+
+\textbf{To use it:}
+\begin{enumerate}
+  \item Unplug the cable and switch the robot on.
+  \item Open your computer's WiFi menu and join the robot's network. Its name starts with
+    \code{XRP-}. Check that it is \emph{your} robot's name!
+  \item In Studio, press \key{Connect}.
+  \item Press \key{Send and run}, put the robot down and press its button, as before.
+\end{enumerate}
+
+Now you can see what the program prints while the robot drives around.
+
+\crop{563bp 28bp 0 605bp}{0.75\linewidth}{robot_done}{Messages from the robot appear in the output.}
+
+There is no internet on the robot's network. That is normal. When you have finished, go back to
+your usual WiFi. Only one computer can use a robot at a time.
+
+\section{Ten real squares}
+When one square works, send your \code{ten_squares} program. It runs for almost two minutes, so
+check the battery, and stay near the robot in case it drifts towards something.
+
+Be a scientist and measure it:
+\begin{enumerate}
+  \item Put a small piece of tape on the floor beside one wheel, at the start.
+  \item Run the program.
+  \item Put a second piece of tape beside the same wheel, at the end.
+  \item Measure the distance between them.
+\end{enumerate}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{|l|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{3.2cm}|}
+\hline
+ & \textbf{Simulator} & \textbf{My robot} \\ \hline
+One square & about 2 cm from the start & \\ \hline
+Ten squares & about 23 cm from the start & \\ \hline
+\end{tabular}
+\end{center}
+
+Your numbers will be different from the simulator's, and different each time. Real floors have dust
+and bumps, and real wheels slip. Keep your numbers: you will need them in chapter 9.
+
+\section{If it does not work}
+\begin{center}
+\begin{tabular}{>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{9cm}}
+\toprule
+\textbf{Problem} & \textbf{Try this} \\ \midrule
+\key{Connect} cannot find the robot & Check the cable at both ends. Is another program using the
+  robot? For WiFi, check that you have joined the robot's network. \\ \addlinespace[4pt]
+It connects, but the wheels do not turn & Is the battery switched on? Is it charged? \\ \addlinespace[4pt]
+It starts, then turns strangely & Did it move while the gyro was getting ready? Put it down, let go,
+  and keep it still. \\ \addlinespace[4pt]
+The square is very crooked & Clean the wheels and the floor. Try a smoother floor and less effort. \\ \addlinespace[4pt]
+WiFi keeps going away & The computer may be going back to the school's WiFi. Turn off ``connect
+  automatically'' for that network until you have finished. \\ \bottomrule
+\end{tabular}
+\end{center}
+
+\begin{trythis}
+  \item Run one square three times on the real robot. Measure each one. Are they the same?
+  \item Try a different floor, such as carpet. What changes?
+  \item In the simulator, tick \textbf{Slippery floor} and run a square. What is different?
+\end{trythis}
+
+\begin{learned}
+  \item \key{Send and run} stores the program on the robot. The robot's own button starts it, and
+    stops it.
+  \item Unplug the cable before the robot drives on the floor, or use WiFi.
+  \item The real world is messier than a simulator, so test and measure.
+\end{learned}

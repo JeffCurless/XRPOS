@@ -1,0 +1,70 @@
+\chapter{When things go wrong}
+
+Every programmer makes mistakes, every day. A mistake in a program is called a \word{bug}, and
+fixing it is called \word{debugging}. Good programmers are not people who make no
+mistakes. They are people who are good at finding them.
+
+\section{Make a mistake on purpose}
+Open a new program with \textbf{File}, then \textbf{New}. Remove the \code{e} from \code{drive} and
+press \key{Run}.
+
+\shot{error}{Studio found a mistake. Line 3 is red, and the output says what is wrong.}
+
+The robot did not move. Studio checks the whole program first, and runs it only if it can
+understand every line. It told you three things:
+
+\begin{enumerate}
+  \item \textbf{Where} the problem is: line 3. The line is red in the editor too.
+  \item \textbf{What} is wrong: there is no function called \code{driv}.
+  \item A \textbf{guess} at what you meant: \code{drive()}.
+\end{enumerate}
+
+Put the \code{e} back and run it again.
+
+\section{Three common mistakes}
+\textbf{A missing bracket.} Every \code{(} needs a \code{)}. If you type \code{drive(30} you get:
+\err{bracket}
+
+\textbf{A missing number.} \code{drive()} does not say how far, so Studio asks for it:
+\err{novalue}
+The last part shows how the function works. \code{cm} is the number you must give. You can
+leave out \code{effort}, because it already has a value of 0.5. Chapter 5 explains what it does.
+
+\textbf{Missing brackets.} Some functions need no details, but they still need the brackets.
+\code{stop} on its own gives:
+\err{nobrackets}
+
+\begin{tip}
+Sometimes the real mistake is on the line \emph{above} the red one. If the red line looks fine,
+check the line before it.
+\end{tip}
+
+\section{Capital letters count}
+To a computer, \code{drive} and \code{Drive} are two different names. All the robot's functions are
+written in small letters.
+
+\section{When there is no error message}
+Sometimes a program runs, but the robot does the wrong thing. Studio cannot help here, because it
+does not know what you \emph{wanted}. Be a detective:
+
+\begin{enumerate}
+  \item Set \textbf{Speed} to \textbf{Slow}.
+  \item Watch the yellow line. What is the robot doing at the moment it goes wrong?
+  \item Is that line what you meant? Did you want \code{turn(90)} or \code{turn(-90)}?
+  \item Change \textbf{one} thing and run it again. If you change three things at once, you will
+    not know which one helped.
+\end{enumerate}
+
+\begin{trythis}
+  \item This program has \textbf{three} mistakes. Type it exactly as it is, then use the messages
+    to fix them one at a time.
+    \lstinputlisting[xleftmargin=9mm]{programs/broken.txt}
+  \item Work with a partner. Each of you puts one mistake in a program, then you swap
+    computers. Who finds the bug first?
+\end{trythis}
+
+\begin{learned}
+  \item A bug is a mistake in a program. Everybody makes them.
+  \item An error message tells you the line, the problem, and often how to fix it.
+  \item If there is no message but the robot goes wrong, run it slowly and watch the yellow line.
+\end{learned}

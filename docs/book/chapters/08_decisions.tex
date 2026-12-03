@@ -1,0 +1,102 @@
+\chapter{Making decisions}
+
+So far your robot has been driving with its eyes closed. It would drive into a wall without
+noticing. In this chapter it starts to look where it is going.
+
+\section{Looking ahead}
+\prog{look}
+\printed{look}
+
+\code{distance()} uses the sensor at the front of the robot. It sends out a click of sound that is
+too high for you to hear, and times how long the echo takes to come back. Bats find their way in
+the same way.
+
+\code{distance()} is a function that gives you a number back. You can print the number, do sums with
+it or make a decision with it. If there is nothing in front of the robot, it gives 999.
+
+\section{Is it true?}
+The robot makes decisions by asking questions with the answer \word{True} or \word{False}:
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Question & Meaning \\ \midrule
+\code{distance() < 20} & Is it less than 20 cm away? \\
+\code{distance() > 20} & Is it more than 20 cm away? \\
+\code{size == 40} & Is \code{size} equal to 40? (Two equals signs!) \\
+\code{size != 40} & Is \code{size} \emph{not} equal to 40? \\ \bottomrule
+\end{tabular}
+\end{center}
+
+One \code{=} puts a number in a variable. Two, \code{==}, ask a question.
+
+\section{Keep going while...}
+\prog{stop_at_wall}
+\shot{stop_at_wall}{The robot drove until something was close.}
+
+\code{while} is another kind of loop. A \code{for} loop knows how many times to repeat. A
+\code{while} loop repeats \emph{as long as the answer is True}. Use it when you do not know how long
+something will take.
+
+Line 3 is new too. \code{drive(40)} drives a distance and then stops. \code{set_speed(20, 20)} only
+starts the wheels, at 20 cm per second each, and goes straight on to the next line. The wheels
+\emph{keep turning} until you tell them something else. That is why the program needs \code{stop()}
+at the end.
+
+\code{wait(0.02)} waits for a tiny moment, 2 hundredths of a second, before looking again.
+
+\begin{tip}
+The program asked for 20 cm, but the robot says it stopped a little closer. It kept
+moving for a moment between looking and stopping. Bicycles and cars do this too.
+\end{tip}
+
+\section{If and else}
+Now the robot will choose between two things. Set \textbf{World} to \textbf{Obstacles}.
+
+\prog{avoid}
+\shot[0.62\linewidth]{avoid_view}{Driving around without a plan, and turning away from things.}
+
+\code{while True:} repeats forever, because True is always true. Press \key{Stop (Esc)} when you
+have seen enough.
+
+Each time around the loop, the robot asks one question:
+
+\begin{center}
+\begin{tikzpicture}[font=\small,box/.style={draw=navy,fill=sky!12,rounded corners=2pt,align=center,text width=48mm,inner sep=5pt},a/.style={-{Latex},navy,thick}]
+  \node[box,fill=amber!12,draw=amber] (q) at (0,0) {Is something closer than 20 cm?};
+  \node[box] (y) at (-3.7,-2) {\textbf{if}: say so, back up a little and turn right};
+  \node[box] (n) at (3.7,-2) {\textbf{else}: drive forwards};
+  \node[box,text width=30mm] (w) at (0,-3.9) {wait a moment};
+  \draw[a] (q.west)-|node[above,pos=.25]{True}(y); \draw[a] (q.east)-|node[above,pos=.25]{False}(n);
+  \draw[a] (y)|-(w); \draw[a] (n)|-(w);
+\end{tikzpicture}
+\end{center}
+
+The robot does one side or the other, never both.
+
+\section{What the robot cannot see}
+Leave the program running for about a minute and watch the robot's color. When it touches
+something, it turns \textbf{red} and the status line says \emph{touching a wall}.
+
+How can it touch a wall if it is looking out for things? The sensor only looks \emph{forwards}. If
+the robot drives along beside a wall and slowly gets closer, the side of the robot can rub against
+it while the way ahead is clear.
+
+Real engineers have the same problem. They add more sensors, or they make the robot move so that
+it sees more.
+
+\begin{trythis}
+  \item Make the robot turn away from 5 things and then stop. You need a variable to count.
+  \item Drive towards the wall and turn the light on when it is less than 50 cm away. Use
+    \code{led(True)}.
+  \item Drive fast while the wall is far away, and slowly when it is close.
+  \item Can you think of a way to stop the robot rubbing along a wall? Try it. There is no single
+    right answer.
+\end{trythis}
+
+\begin{learned}
+  \item \code{distance()} tells you how many cm away the nearest thing in front is.
+  \item \code{while} repeats as long as its question is True.
+  \item \code{if} and \code{else} choose between two things to do.
+  \item \code{set_speed()} starts the wheels, and they keep going until you change them.
+\end{learned}

@@ -1,0 +1,26 @@
+\chapter{What the error messages mean}
+
+Find your message on the left. The line number and the names will be different in your program.
+
+{\small\setlength{\tabcolsep}{6pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{7.2cm}>{\raggedright\arraybackslash}p{7.5cm}@{}}
+\toprule \textbf{Message} & \textbf{What to do} \\ \midrule \endhead
+\bottomrule \endfoot
+\errtext{spelling} & Check the spelling. Use small letters. \\ \addlinespace[4pt]
+\errtext{bracket} & Add the missing \code{)}. \\ \addlinespace[4pt]
+\errtext{novalue} & Put a number in the brackets, such as \code{drive(30)}. \\ \addlinespace[4pt]
+\errtext{toomany} & There are too many numbers in the brackets. The example shows how many fit. \\ \addlinespace[4pt]
+\errtext{nobrackets} & Add \code{()} after the name. \\ \addlinespace[4pt]
+\errtext{colon} & Put \code{:} at the end of the \code{for}, \code{while}, \code{if}, \code{else} or
+  \code{def} line. \\ \addlinespace[4pt]
+\errtext{indent} & Put 4 spaces in front of the lines that belong inside. \\ \addlinespace[4pt]
+\errtext{badindent} & This line has spaces that it should not have. Move it to the left. \\ \addlinespace[4pt]
+\errtext{variable} & Check the spelling, and check that you gave the variable a number first. \\ \addlinespace[4pt]
+\errtext{capital} & \code{True} and \code{False} start with a capital letter. \\ \addlinespace[4pt]
+\errtext{equals} & Use one \code{=} to put a number in a variable. \\ \addlinespace[4pt]
+\errtext{reserved} & Choose another name for your variable. \\ \addlinespace[4pt]
+\errtext{order} & Put your \code{def} at the top of the program. \\ \addlinespace[4pt]
+\errtext{addtext} & Use a comma in \code{print}, not a plus sign. \\ \addlinespace[4pt]
+\errtext{import} & Delete the line. You do not need it here. \\ \addlinespace[4pt]
+\errtext{dot} & Take away the name and the dot in front. \\
+\end{longtable}}

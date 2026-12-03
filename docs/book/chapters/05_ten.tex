@@ -1,0 +1,111 @@
+\chapter{Ten squares}
+
+One square took 5 lines. How many lines do ten squares take? Not 50!
+
+\section{A loop inside a loop}
+You already know how to drive around one square:
+
+\begin{snippet}
+for side in range(4):
+    drive(40)
+    turn(90)
+\end{snippet}
+
+We want to do \emph{all of that} ten times. So put it inside another loop:
+
+\prog{ten_squares}
+
+Type it carefully and look at the spaces. Lines 4 and 5 have \textbf{eight} spaces, because they
+are inside both loops. Line 6 has \textbf{four}, because it is inside the first loop only. If you
+press Enter after each colon, Studio adds the spaces for you. Press Backspace once before you type
+line 6, and once more before line 7.
+
+\section{Run it}
+Press \key{Run}. Ten squares take the robot about 103 seconds. If you do not want to wait, set
+\textbf{Speed} to \textbf{5x}.
+
+\shot{ten_squares_running}{In the middle of the program. The output counts the laps.}
+
+\section{How it works}
+Think of a runner on a track. The \textbf{outer loop} counts laps. The \textbf{inner loop} does the
+four sides of one lap.
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \draw[navy,fill=navy!6,rounded corners=3pt,thick] (0,0) rectangle (13,-4.3);
+  \node[anchor=north west,navy,font=\bfseries\small] at (.2,-.1) {Outer loop: 10 laps};
+  \draw[blue,fill=sky!15,rounded corners=3pt,thick] (.5,-.8) rectangle (12.5,-3.1);
+  \node[anchor=north west,blue,font=\bfseries\small] at (.7,-.9) {Inner loop: 4 sides};
+  \foreach \i in {1,...,4}
+    \node[draw=blue,fill=white,rounded corners=2pt,font=\ttfamily\footnotesize,align=center,minimum width=2.6cm] at ({-.65+2.85*\i},-2.2) {drive(40)\\turn(90)};
+  \node[draw=navy,fill=white,rounded corners=2pt,font=\ttfamily\footnotesize] at (6.5,-3.7) {print("Lap", lap + 1)};
+\end{tikzpicture}
+\end{center}
+
+For every \emph{one} time around the outer loop, the inner loop goes round \emph{four} times. So
+the robot drives along 10 × 4 = 40 sides. That is 40 × 40 = 1600 cm, or 16 meters,
+from a program of only seven lines.
+
+\section{Counting from zero}
+Why does line 6 say \code{lap + 1}? Computers start counting at 0. With \code{range(10)}, the name
+\code{lap} is 0 the first time, then 1, then 2, up to 9. That is still ten numbers, but people call
+the first lap ``lap 1''. So we add 1 before we show it.
+
+\begin{center}
+\begin{tabular}{lccccc}
+\toprule
+Time around the loop & 1st & 2nd & 3rd & \dots & 10th \\ \midrule
+\code{lap} & 0 & 1 & 2 & \dots & 9 \\
+\code{lap + 1} & 1 & 2 & 3 & \dots & 10 \\ \bottomrule
+\end{tabular}
+\end{center}
+
+\code{print("Lap", lap + 1)} shows two things with a space between them. \code{"Lap"} is in quotation
+marks, so it is shown as it is. \code{lap + 1} is not, so the robot works out the number.
+
+\section{A surprise}
+Let it finish, and look at the blue line.
+
+\shot[0.62\linewidth]{ten_squares_view}{Ten squares, but not on top of each other.}
+
+The squares are turning! The robot ends about 23 cm away from where it started. Your program is
+right, so what happened?
+
+Each turn stopped a tiny bit early, by just over 1 degree. After one square you can hardly see it.
+After 40 turns, all those tiny bits add up to almost 50 degrees. Small mistakes that add up are one
+of the main problems in real robots, and in chapter 9 you will fix this one.
+
+\section{Going faster}
+\code{drive} and \code{turn} can take a second number, called \word{effort}. It says how hard the
+motors work, from 0.1 to 1. If you leave it out, it is 0.5.
+
+\begin{snippet}
+drive(40, 0.8)
+\end{snippet}
+
+More effort is faster, but on a real floor the wheels may slip, and a fast robot is harder to
+catch.
+
+\section{Turn it into a flower}
+A small change makes a very different picture. After each square, turn 36 degrees. Ten
+turns of 36 make 360, all the way round.
+
+\prog{flower}
+\shot[0.58\linewidth]{flower}{Ten squares that make a flower.}
+
+\begin{trythis}
+  \item Make the robot drive its ten squares to the \emph{right} instead of the left. Use sides of
+    25 cm, so that it does not hit the wall.
+  \item Count down: show how many laps are \emph{left} after each lap.
+  \item Use more effort for the driving. Put \code{print("It took", time(), "seconds")} at the end.
+    How many seconds do you save?
+  \item Make a flower from 6 squares. How big is the extra turn?
+\end{trythis}
+
+\begin{learned}
+  \item A loop can go inside another loop. The inner one runs completely, every time around the
+    outer one.
+  \item \code{range(10)} counts from 0 to 9.
+  \item \code{print("Lap", lap + 1)} shows text and a number together.
+  \item Small errors add up when you repeat something many times.
+\end{learned}

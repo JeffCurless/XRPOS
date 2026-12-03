@@ -11,7 +11,7 @@
 # in a product or service whose value derives substantially from the software
 # without prior written permission from the copyright holder.
 
-"""Start XRP Studio:  python3 studio/run.py"""
+"""Start XRP Studio:  python3 studio/xrpstudio.py"""
 
 from xrpstudio.app import main
 
