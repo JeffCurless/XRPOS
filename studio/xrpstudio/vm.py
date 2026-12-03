@@ -21,12 +21,14 @@ pass, so the caller owns the clock and no threads are needed.
 
 import math
 import struct
+from collections.abc import Callable, Generator
+from typing import Protocol
 
 from . import lang
-from .pcode import CALL_MAX, INSTR_PER_MS, OPCODE, OPERANDS, STACK_MAX
+from .pcode import CALL_MAX, INSTR_PER_MS, OPCODE, OPERANDS, STACK_MAX, Program
 
 _F32 = struct.Struct("<f")
-UNSET = None                    # a variable that has no value yet (NaN in C)
+UNSET = math.nan                # a variable that has no value yet; no sum can give it
 FLT_MIN = 2.0 ** -126           # the RP2040 rounds anything smaller to 0
 WHOLE_MAX = 16777216.0          # past this a float32 cannot count in ones
 
@@ -34,7 +36,7 @@ WHOLE_MAX = 16777216.0          # past this a float32 cannot count in ones
 class VMError(Exception):
     """The program did something wrong while running."""
 
-    def __init__(self, line, message):
+    def __init__(self, line: int, message: str) -> None:
         super().__init__(f"Line {line}: {message}")
         self.line = line
         self.message = message
@@ -44,10 +46,24 @@ class _Fault(Exception):
     pass
 
 
-def f32(x):
+class Host(Protocol):
+    """Does the robot's work.
+
+    It can also have tick_ms: how long INSTR_PER_MS instructions, or one print,
+    really take (default 1).
+    """
+
+    def call(self, fid: int, args: list[float], /) -> Generator[int, None, float]:
+        """Do robot function fid: yield milliseconds, return a number."""
+
+    def print(self, text: str, /) -> None:
+        """One finished line of output."""
+
+
+def f32(x: float) -> float:
     """Round to a 32-bit float, as the robot does after every operation."""
     try:
-        v = _F32.unpack(_F32.pack(x))[0]
+        v: float = _F32.unpack(_F32.pack(x))[0]
     except OverflowError:
         raise _Fault("the answer is too big") from None
     if not math.isfinite(v):
@@ -55,16 +71,16 @@ def f32(x):
     return 0.0 if abs(v) < FLT_MIN else v
 
 
-def fmt(v):
-    return "%.6g" % (v + 0.0)
+def fmt(v: float) -> str:
+    return f"{v + 0.0:.6g}"
 
 
-def fmt_fixed(v, places):
+def fmt_fixed(v: float, places: int) -> str:
     # 999999995904 is 1e12 as a 32-bit float
-    return fmt(v) if abs(v) >= 999999995904 else "%.*f" % (places, v + 0.0)
+    return fmt(v) if abs(v) >= 999999995904 else f"{v + 0.0:.{places}f}"
 
 
-def _mod(a, b):
+def _mod(a: float, b: float) -> float:
     if b == 0:
         raise _Fault("cannot divide by zero")
     m = math.fmod(a, b)
@@ -73,18 +89,18 @@ def _mod(a, b):
     return f32(m)
 
 
-def _div(a, b):
+def _div(a: float, b: float) -> float:
     if b == 0:
         raise _Fault("cannot divide by zero")
     return f32(a / b)
 
 
-def _fdiv(a, b):
+def _fdiv(a: float, b: float) -> float:
     m = _mod(a, b)
     return float(math.floor(f32(f32(f32(a - m) / b) + 0.5)))
 
 
-def _pow(a, b):
+def _pow(a: float, b: float) -> float:
     if b != math.floor(b) or abs(b) > 32:
         raise _Fault("** only works with whole powers from -32 to 32")
     r = 1.0
@@ -93,7 +109,7 @@ def _pow(a, b):
     return _div(1.0, r) if b < 0 else r
 
 
-def _round(x):
+def _round(x: float) -> float:
     f = math.floor(x)
     d = x - f
     if d > 0.5 or (d == 0.5 and f % 2 != 0):
@@ -101,7 +117,7 @@ def _round(x):
     return float(f)
 
 
-_BIN = {
+_BIN: dict[int, Callable[[float, float], float]] = {
     OPCODE["ADD"]: lambda a, b: f32(a + b),
     OPCODE["SUB"]: lambda a, b: f32(a - b),
     OPCODE["MUL"]: lambda a, b: f32(a * b),
@@ -114,7 +130,7 @@ _BIN = {
     OPCODE["GT"]: lambda a, b: float(a > b),
     OPCODE["GE"]: lambda a, b: float(a >= b),
 }
-_PURE = {
+_PURE: dict[int, Callable[..., float]] = {
     32: abs,
     33: lambda a, b: b if b < a else a,
     34: lambda a, b: b if b > a else a,
@@ -123,7 +139,7 @@ _PURE = {
 }
 
 
-def check_args(f, args):
+def check_args(f: lang.Func, args: list[float]) -> None:
     for spec, v in zip(f.args, args):
         if spec.whole and v != math.floor(v):
             raise _Fault(f"{f.name}(): {spec.name} must be a whole number")
@@ -133,41 +149,34 @@ def check_args(f, args):
 
 
 class VM:
-    """Runs one program.
+    """Runs one program."""
 
-    The host does the robot's work.  It has:
-      call(id, args)   a generator: yields milliseconds, returns a number
-      print(text)      one finished line of output
-      tick_ms          optional: how long INSTR_PER_MS instructions, or one
-                       print, really take (default 1)
-    """
-
-    def __init__(self, prog, host):
+    def __init__(self, prog: Program, host: Host) -> None:
         self.prog = prog
         self.host = host
         self.pc = 0
-        self.tick_ms = getattr(host, "tick_ms", 1)
+        self.tick_ms: int = getattr(host, "tick_ms", 1)
 
     @property
-    def line(self):
+    def line(self) -> int:
         return self.prog.line_at(self.pc)
 
-    def run(self):
+    def run(self) -> Generator[int, None, None]:
         try:
             yield from self._run()
         except _Fault as e:
             raise VMError(self.line, str(e)) from None
 
-    def _run(self):
+    def _run(self) -> Generator[int, None, None]:
         p = self.prog
         code = p.code
         st = [UNSET] * p.funcs[0].nlocals
         glob = [UNSET] * p.nglobals
-        frames = []                 # (return address, base of caller's locals)
+        frames: list[tuple[int, int]] = []  # (return address, base of caller's locals)
         bp = 0
         pc = 0
         count = 0
-        out = []
+        out: list[str] = []
         O = OPCODE
         (HALT, CONST, INT, LDG, STG, LDL, STL, POP) = (
             O[n] for n in "HALT CONST INT LDG STG LDL STL POP".split())
@@ -196,7 +205,7 @@ class VM:
                 st.append(p.consts[args[0]])
             elif op == INT:
                 st.append(float(args[0]))
-            elif op == LDG or op == LDL:
+            elif op in (LDG, LDL):
                 v = glob[args[0]] if op == LDG else st[bp + args[0]]
                 if v is UNSET:
                     raise _Fault("a variable is used here before it has a value")
@@ -216,7 +225,7 @@ class VM:
             elif op == JZ:
                 if st.pop() == 0:
                     pc = args[0]
-            elif op == JZK or op == JNZK:
+            elif op in (JZK, JNZK):
                 if (st[-1] == 0) == (op == JZK):
                     pc = args[0]
                 else:
@@ -235,15 +244,15 @@ class VM:
                 pc, bp = frames.pop()
                 st.append(v)
             elif op == SYS:
-                f = lang.BY_ID[args[0]]
-                n = len(f.args)
+                func = lang.BY_ID[args[0]]
+                n = len(func.args)
                 a = st[len(st) - n:] if n else []
                 del st[len(st) - n:]
-                check_args(f, a)
-                if f.id in _PURE:
-                    v = _PURE[f.id](*a)
+                check_args(func, a)
+                if func.id in _PURE:
+                    v = _PURE[func.id](*a)
                 else:
-                    v = yield from self.host.call(f.id, a)
+                    v = yield from self.host.call(func.id, a)
                 st.append(f32(v))
             elif op == FORPREP:
                 base = bp + args[0]

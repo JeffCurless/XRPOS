@@ -94,13 +94,13 @@ class Function:
 class Program:
     nglobals: int = 0
     flags: int = 0
-    consts: list = field(default_factory=list)
-    funcs: list = field(default_factory=list)
-    strings: list = field(default_factory=list)
+    consts: list[float] = field(default_factory=list)
+    funcs: list[Function] = field(default_factory=list)
+    strings: list[str] = field(default_factory=list)
     code: bytes = b""
-    lines: list = field(default_factory=list)   # (address, source line)
+    lines: list[tuple[int, int]] = field(default_factory=list)  # (address, source line)
 
-    def to_bytes(self):
+    def to_bytes(self) -> bytes:
         body = bytearray()
         for c in self.consts:
             body += struct.pack("<f", c)
@@ -120,7 +120,7 @@ class Program:
                             HEADER.size + len(body), crc) + counts + bytes(body))
 
     @classmethod
-    def from_bytes(cls, data):
+    def from_bytes(cls, data: bytes) -> "Program":
         if len(data) < HEADER.size:
             raise FormatError("not an XRP program")
         (magic, ver, flags, size, crc, ng, nf, nc, ns, ncode, nl) = \
@@ -153,7 +153,7 @@ class Program:
             raise FormatError("the program file is damaged")
         return p
 
-    def line_at(self, pc):
+    def line_at(self, pc: int) -> int:
         line = 0
         for addr, ln in self.lines:
             if addr > pc:
@@ -161,7 +161,7 @@ class Program:
             line = ln
         return line
 
-    def disassemble(self):
+    def disassemble(self) -> str:
         out, pc = [], 0
         while pc < len(self.code):
             op = self.code[pc]

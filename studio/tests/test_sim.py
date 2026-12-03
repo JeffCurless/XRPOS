@@ -12,33 +12,43 @@
 
 """The simulated robot."""
 
+import json
 import math
+import shutil
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import xrpstudio
 from xrpstudio import model
 from xrpstudio.compiler import compile_source
 from xrpstudio.sim import Robot, Simulation
-from xrpstudio.world import World, load_all
+from xrpstudio.world import WORLD_DIR, World, WorldError, load_all
 
 EXAMPLES = Path(xrpstudio.__file__).parent / "examples"
 WORLDS = {w.name: w for w in load_all()}
 BIG_FLOOR = World({"size": [1000, 1000], "start": [500, 500, 0]})
 
 
+class Run(Simulation):
+    """A simulation that remembers what happened."""
+
+    def __init__(self, world, slip):
+        self.out: list[str] = []
+        self.bumped = False
+        super().__init__(world, slip, self.out.append)
+
+
 def run(source, world=BIG_FLOOR, ms=60000, slip=0.0, press_at=None):
-    out = []
-    sim = Simulation(world, slip, out.append)
+    sim = Run(world, slip)
     sim.start(compile_source(source))
-    sim.bumped = False
     while sim.running and sim.program_ms < ms:
         if press_at is not None:
             sim.robot.button = press_at <= sim.program_ms < press_at + 200
         sim.advance(10)
         sim.bumped |= sim.robot.touching
     sim.advance(500)                        # roll to a stop
-    sim.out = out
     return sim
 
 
@@ -111,6 +121,42 @@ class Sensors(unittest.TestCase):
 
     def test_heading_stays_in_range(self):
         self.assertTrue(350 < float(run("turn(-5)\nprint(heading())").out[0]) < 360)
+
+
+class WorldFiles(unittest.TestCase):
+    """Worlds that people add themselves."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()     # pylint: disable=consider-using-with
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        shutil.copy(WORLD_DIR / "1_open_floor.json", self.dir)
+        patch = mock.patch("xrpstudio.world.WORLD_DIR", self.dir)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_a_copy_with_the_same_name_is_listed_too(self):
+        shutil.copy(WORLD_DIR / "1_open_floor.json", self.dir / "9_mine.json")
+        self.assertEqual([w.name for w in load_all()],
+                         ["Open floor", "Open floor (9_mine)"])
+
+    def test_a_bad_file_is_left_out_and_reported(self):
+        good = {"size": [100, 100], "start": [50, 50, 0]}
+        for text in ("", "[]", '{"size": [100, 100],}',
+                     json.dumps({"size": [100, 100]}),
+                     json.dumps({**good, "size": [0, 0]}),
+                     json.dumps({**good, "size": 5}),
+                     json.dumps({**good, "walls": [[1, 2, 3]]}),
+                     json.dumps({**good, "boxes": [["a", 2, 3, 4]]}),
+                     json.dumps({**good, "lines": [{"points": [], "closed": True}]})):
+            with self.subTest(text):
+                (self.dir / "9_mine.json").write_text(text, encoding="utf-8")
+                problems: list[str] = []
+                self.assertEqual([w.name for w in load_all(problems)], ["Open floor"])
+                self.assertEqual(len(problems), 1)
+                self.assertIn("9_mine.json", problems[0])
+                with self.assertRaises(WorldError):
+                    load_all()
 
 
 class Examples(unittest.TestCase):

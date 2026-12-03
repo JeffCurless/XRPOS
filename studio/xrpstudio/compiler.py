@@ -22,7 +22,10 @@ so a blocks editor can later build the same tree and share everything here.
 import ast
 import difflib
 import math
+import re
 import struct
+from collections.abc import Callable, Iterable
+from typing import NoReturn
 
 from . import lang
 from .pcode import (FLAG_USES_BUTTON, MAX_FILE, OPERANDS, OPCODE,
@@ -30,18 +33,20 @@ from .pcode import (FLAG_USES_BUTTON, MAX_FILE, OPERANDS, OPCODE,
 
 
 class CompileError(Exception):
-    def __init__(self, line, message):
+    def __init__(self, line: int, message: str) -> None:
         super().__init__(f"Line {line}: {message}")
         self.line = line
         self.message = message
 
 
-BINOPS = {ast.Add: "ADD", ast.Sub: "SUB", ast.Mult: "MUL", ast.Div: "DIV",
-          ast.FloorDiv: "FDIV", ast.Mod: "MOD", ast.Pow: "POW"}
-CMPOPS = {ast.Eq: "EQ", ast.NotEq: "NE", ast.Lt: "LT", ast.LtE: "LE",
-          ast.Gt: "GT", ast.GtE: "GE"}
+BINOPS: dict[type[ast.operator], str] = {
+    ast.Add: "ADD", ast.Sub: "SUB", ast.Mult: "MUL", ast.Div: "DIV",
+    ast.FloorDiv: "FDIV", ast.Mod: "MOD", ast.Pow: "POW"}
+CMPOPS: dict[type[ast.cmpop], str] = {
+    ast.Eq: "EQ", ast.NotEq: "NE", ast.Lt: "LT", ast.LtE: "LE",
+    ast.Gt: "GT", ast.GtE: "GE"}
 
-NOT_SUPPORTED = {
+NOT_SUPPORTED: dict[type[ast.AST], str] = {
     ast.Import: "import is not needed: the robot functions are always ready to use",
     ast.ImportFrom: "import is not needed: the robot functions are always ready to use",
     ast.ClassDef: "classes are not supported",
@@ -66,37 +71,40 @@ NOT_SUPPORTED = {
 }
 RESERVED = set(lang.FUNCS) | {"print", "range", "str"}
 
+# Part of what print() shows: text, or a number and how many decimals it gets.
+Piece = str | tuple[ast.expr, int | None]
+
 
 class _Scope:
     """Variables of one function, or of the main program."""
 
-    def __init__(self, main):
+    def __init__(self, main: bool) -> None:
         self.main = main
-        self.names = {}         # local variable -> slot
-        self.globals = set()    # names declared 'global'
+        self.names: dict[str, int] = {}     # local variable -> slot
+        self.globals: set[str] = set()      # names declared 'global'
         self.used = 0
         self.nslots = 0         # most ever used at once
 
-    def slot(self, n=1):
+    def slot(self, n: int = 1) -> int:
         """Reserve n slots in a row; return the first."""
         self.used += n
         self.nslots = max(self.nslots, self.used)
         return self.used - n
 
-    def release(self, n=1):
+    def release(self, n: int = 1) -> None:
         """Give back the slots reserved last, for hidden temporary values."""
         self.used -= n
 
 
-def compile_source(text):
+def compile_source(text: str) -> Program:
     if "\0" in text:
         raise CompileError(text[:text.index("\0")].count("\n") + 1,
                            "this line has a character that cannot be used")
     try:
         tree = ast.parse(text)
     except SyntaxError as e:
-        msg = (e.msg or "this is not valid Python").replace("perhaps you forgot",
-                                                            "did you forget")
+        msg = str(e.msg or "this is not valid Python")
+        msg = msg.replace("perhaps you forgot", "did you forget")
         raise CompileError(e.lineno or 1, msg) from None
     except ValueError:
         raise CompileError(1, "this is not valid Python") from None
@@ -105,18 +113,18 @@ def compile_source(text):
     return compile_tree(tree)
 
 
-def compile_tree(tree):
+def compile_tree(tree: ast.Module) -> Program:
     try:
         return _Compiler().compile(tree)
     except RecursionError:
         raise CompileError(1, "the program is too deeply nested") from None
 
 
-def _assigned(body):
+def _assigned(body: Iterable[ast.stmt]) -> list[tuple[str, int]]:
     """Names given a value in these statements, in order; not inside defs."""
-    found = []
+    found: list[tuple[str, int]] = []
 
-    def visit(node):
+    def visit(node: ast.AST) -> None:
         if isinstance(node, (ast.FunctionDef, ast.Lambda)):
             return
         if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
@@ -131,25 +139,25 @@ def _assigned(body):
 
 
 class _Compiler:
-    def __init__(self):
+    def __init__(self) -> None:
         self.code = bytearray()
-        self.consts = {}        # packed float -> index
-        self.strings = {}
-        self.lines = []
+        self.consts: dict[bytes, int] = {}      # packed float -> index
+        self.strings: dict[str, int] = {}
+        self.lines: list[tuple[int, int]] = []  # (address, source line)
         self.line = 1
-        self.globals = {}       # name -> index
-        self.funcs = {}         # name -> (index, FunctionDef)
+        self.globals: dict[str, int] = {}       # name -> index
+        self.funcs: dict[str, tuple[int, ast.FunctionDef]] = {}     # name -> index, def
         self.flags = 0
-        self.scope = None
-        self.loops = []         # (continue target or None, continue fixups, breaks)
-        self.main_line = None   # line now being compiled in the main program
+        self.scope = _Scope(main=True)
+        self.loops: list[tuple[int, list[int]]] = []    # (continue target, breaks)
+        self.main_line: int | None = None   # line now being compiled in the main program
 
     # ---- output ---------------------------------------------------------
-    def fail(self, node, msg):
+    def fail(self, node: ast.AST | int, msg: str) -> NoReturn:
         line = node if isinstance(node, int) else getattr(node, "lineno", self.line)
         raise CompileError(line, msg)
 
-    def emit(self, op, *args):
+    def emit(self, op: str, *args: int) -> int:
         if not self.lines or self.lines[-1][1] != self.line:
             self.lines.append((len(self.code), self.line))
         at = len(self.code)
@@ -159,20 +167,20 @@ class _Compiler:
             self.too_big()
         return at
 
-    def too_big(self):
+    def too_big(self) -> NoReturn:
         raise CompileError(1, f"the program is too big for the robot "
                               f"(the limit is {MAX_FILE} bytes)")
 
-    def jump(self, op, *args):
+    def jump(self, op: str, *args: int) -> int:
         """Emit a jump with an unknown target; return where to patch it."""
         self.emit(op, *args, 0)
         return len(self.code) - 2
 
-    def patch(self, at, target=None):
+    def patch(self, at: int, target: int | None = None) -> None:
         struct.pack_into("<H", self.code, at,
                          len(self.code) if target is None else target)
 
-    def number(self, v, node):
+    def number(self, v: float, node: ast.AST) -> None:
         try:
             raw = struct.pack("<f", float(v))
         except OverflowError:
@@ -189,11 +197,13 @@ class _Compiler:
             self.consts[raw] = len(self.consts)
         self.emit("CONST", self.consts[raw])
 
-    def text(self, s, node):
+    def text(self, s: str, node: ast.AST) -> None:
         """Emit code to print s, in pieces of at most 255 bytes."""
+        if any("\ud800" <= ch <= "\udfff" for ch in s):     # half a character
+            self.fail(node, "this text has a character that cannot be used")
         piece = ""
         for ch in s + "\0":
-            if ch == "\0" or len((piece + ch).encode("utf-8", "replace")) > 255:
+            if ch == "\0" or len((piece + ch).encode("utf-8")) > 255:
                 if piece:
                     if piece not in self.strings:
                         if len(self.strings) == 255:
@@ -205,8 +215,8 @@ class _Compiler:
                 piece += ch
 
     # ---- program --------------------------------------------------------
-    def compile(self, tree):
-        main_body = []
+    def compile(self, tree: ast.Module) -> Program:
+        main_body: list[ast.stmt] = []
         for stmt in tree.body:
             if isinstance(stmt, ast.FunctionDef):
                 self.declare(stmt)
@@ -225,9 +235,6 @@ class _Compiler:
         if len(self.globals) > 64:
             raise CompileError(1, "too many variables (the limit is 64)")
 
-        table = [None] * (len(self.funcs) + 1)
-
-        self.scope = _Scope(main=True)
         for stmt in main_body:
             self.main_line = stmt.lineno
             self.stmt(stmt)
@@ -235,10 +242,11 @@ class _Compiler:
         self.emit("HALT")
         if self.scope.nslots > 48:
             raise CompileError(1, "too many loops inside loops")
-        table[0] = Function(0, 0, self.scope.nslots, "main")
-
-        for name, (index, fn) in self.funcs.items():
-            table[index] = self.function(name, fn)
+        table = [Function(0, 0, self.scope.nslots, "main")]
+        for name, (_, fn) in self.funcs.items():        # in order of their index
+            table.append(self.function(name, fn))
+        if any(line > 0xFFFF for _, line in self.lines):
+            raise CompileError(1, "the program has too many lines")
 
         prog = Program(nglobals=len(self.globals), flags=self.flags,
                        consts=[struct.unpack("<f", r)[0] for r in self.consts],
@@ -248,7 +256,7 @@ class _Compiler:
             self.too_big()
         return prog
 
-    def check_name(self, name, line):
+    def check_name(self, name: str, line: int) -> None:
         if name in RESERVED:
             hint = f"my_{name}"
             self.fail(line, f"'{name}' is already a function, so it cannot be a "
@@ -257,7 +265,7 @@ class _Compiler:
             self.fail(line, f"'{name}' is already the name of your function. "
                             f"Use a different name for the variable")
 
-    def declare(self, fn):
+    def declare(self, fn: ast.FunctionDef) -> None:
         a = fn.args
         if fn.name in RESERVED:
             self.fail(fn, f"'{fn.name}' is already a function. Choose another name")
@@ -269,6 +277,10 @@ class _Compiler:
             self.fail(fn, "only simple parameters are supported")
         if len(a.args) > 8:
             self.fail(fn, "a function can have at most 8 parameters")
+        names = [p.arg for p in a.args]
+        for name in names:
+            if names.count(name) > 1:
+                self.fail(fn, f"two parameters are called '{name}'")
         for d in a.defaults:
             if self.constant(d) is None:
                 self.fail(d, "a default value must be a plain number")
@@ -276,7 +288,7 @@ class _Compiler:
             self.fail(fn, "too many functions (the limit is 32)")
         self.funcs[fn.name] = (len(self.funcs) + 1, fn)
 
-    def function(self, name, fn):
+    def function(self, name: str, fn: ast.FunctionDef) -> Function:
         self.scope = _Scope(main=False)
         self.line = fn.lineno
         addr = len(self.code)
@@ -303,31 +315,32 @@ class _Compiler:
         return Function(addr, len(fn.args.args), self.scope.nslots, name)
 
     # ---- statements -----------------------------------------------------
-    def stmt(self, s):
+    def stmt(self, s: ast.stmt) -> None:
         self.line = s.lineno
-        m = getattr(self, "s_" + type(s).__name__, None)
+        m: Callable[[ast.stmt], None] | None = getattr(
+            self, "s_" + type(s).__name__, None)
         if m is None:
             self.unsupported(s)
         m(s)
 
-    def unsupported(self, node):
+    def unsupported(self, node: ast.AST) -> NoReturn:
         for cls, msg in NOT_SUPPORTED.items():
             if isinstance(node, cls):
                 self.fail(node, msg)
         self.fail(node, f"this kind of Python ({type(node).__name__}) "
                         f"is not supported")
 
-    def s_Pass(self, s):
+    def s_Pass(self, s: ast.Pass) -> None:
         pass
 
-    def s_Global(self, s):
+    def s_Global(self, s: ast.Global) -> None:
         if self.scope.main:
             self.fail(s, "'global' is only needed inside a function")
 
-    def s_FunctionDef(self, s):
+    def s_FunctionDef(self, s: ast.FunctionDef) -> None:
         self.fail(s, "def must be at the left edge, not inside something else")
 
-    def s_Expr(self, s):
+    def s_Expr(self, s: ast.Expr) -> None:
         v = s.value
         if isinstance(v, ast.Constant) and isinstance(v.value, str):
             return                              # a docstring
@@ -348,13 +361,13 @@ class _Compiler:
                 self.fail(s, msg)
         self.fail(s, "this line does not do anything")
 
-    def store(self, target):
+    def store(self, target: ast.expr) -> None:
         if not isinstance(target, ast.Name):
             self.unsupported(target)
         kind, slot = self.lookup(target)
         self.emit("STL" if kind == "local" else "STG", slot)
 
-    def lookup(self, node):
+    def lookup(self, node: ast.Name) -> tuple[str, int]:
         name = node.id
         if name in self.scope.names:
             return "local", self.scope.names[name]
@@ -369,7 +382,7 @@ class _Compiler:
             hint = f". Did you mean {name.capitalize()}?"
         self.fail(node, f"there is no variable called '{name}'{hint}")
 
-    def s_Assign(self, s):
+    def s_Assign(self, s: ast.Assign) -> None:
         self.expr(s.value)
         if len(s.targets) == 1:
             self.store(s.targets[0])
@@ -381,7 +394,7 @@ class _Compiler:
             self.store(t)
         self.scope.release()
 
-    def s_AugAssign(self, s):
+    def s_AugAssign(self, s: ast.AugAssign) -> None:
         if type(s.op) not in BINOPS:
             self.fail(s, "that kind of sum is not supported")
         if not isinstance(s.target, ast.Name):
@@ -391,7 +404,7 @@ class _Compiler:
         self.emit(BINOPS[type(s.op)])
         self.store(s.target)
 
-    def s_If(self, s):
+    def s_If(self, s: ast.If) -> None:
         self.expr(s.test)
         skip = self.jump("JZ")
         self.block(s.body)
@@ -403,11 +416,11 @@ class _Compiler:
         else:
             self.patch(skip)
 
-    def block(self, body):
+    def block(self, body: list[ast.stmt]) -> None:
         for b in body:
             self.stmt(b)
 
-    def s_While(self, s):
+    def s_While(self, s: ast.While) -> None:
         if s.orelse:
             self.fail(s, "'else' after a while loop is not supported")
         top = len(self.code)
@@ -422,12 +435,12 @@ class _Compiler:
         self.patch(self.jump("JMP"), top)
         self.end_loop(out)
 
-    def end_loop(self, out):
+    def end_loop(self, out: int | None) -> None:
         _, breaks = self.loops.pop()
         for at in breaks + ([out] if out is not None else []):
             self.patch(at)
 
-    def s_For(self, s):
+    def s_For(self, s: ast.For) -> None:
         if s.orelse:
             self.fail(s, "'else' after a for loop is not supported")
         it = s.iter
@@ -463,17 +476,17 @@ class _Compiler:
         self.end_loop(out)
         self.scope.release(3)
 
-    def s_Break(self, s):
+    def s_Break(self, s: ast.Break) -> None:
         if not self.loops:
             self.fail(s, "break only works inside a loop")
         self.loops[-1][1].append(self.jump("JMP"))
 
-    def s_Continue(self, s):
+    def s_Continue(self, s: ast.Continue) -> None:
         if not self.loops:
             self.fail(s, "continue only works inside a loop")
         self.patch(self.jump("JMP"), self.loops[-1][0])
 
-    def s_Return(self, s):
+    def s_Return(self, s: ast.Return) -> None:
         if self.scope.main:
             self.fail(s, "return only works inside a function")
         if s.value is None:
@@ -483,7 +496,7 @@ class _Compiler:
         self.emit("RET")
 
     # ---- expressions ----------------------------------------------------
-    def constant(self, e):
+    def constant(self, e: ast.expr) -> float | None:
         """The value of a plain number such as 5, -2.5 or True, else None."""
         if isinstance(e, ast.Constant) and isinstance(e.value, (int, float)):
             return e.value
@@ -492,32 +505,33 @@ class _Compiler:
             return None if v is None else -v
         return None
 
-    def expr(self, e):
+    def expr(self, e: ast.expr) -> None:
         self.line = getattr(e, "lineno", self.line)
         c = self.constant(e)
         if c is not None:
             self.number(c, e)
             return
-        m = getattr(self, "e_" + type(e).__name__, None)
+        m: Callable[[ast.expr], None] | None = getattr(
+            self, "e_" + type(e).__name__, None)
         if m is None:
             self.unsupported(e)
         m(e)
 
-    def e_Constant(self, e):
+    def e_Constant(self, e: ast.Constant) -> None:
         if isinstance(e.value, str):
             self.fail(e, "text can only be used inside print()")
         if e.value is None:
             self.fail(e, "None is not supported. Use 0 or False")
         self.fail(e, "this kind of value is not supported")
 
-    def load(self, e):
+    def load(self, e: ast.Name) -> None:
         kind, slot = self.lookup(e)
         self.emit("LDL" if kind == "local" else "LDG", slot)
 
-    def e_Name(self, e):
+    def e_Name(self, e: ast.Name) -> None:
         self.load(e)
 
-    def e_BinOp(self, e):
+    def e_BinOp(self, e: ast.BinOp) -> None:
         if type(e.op) not in BINOPS:
             self.fail(e, "that kind of sum is not supported")
         self.expr(e.left)
@@ -525,7 +539,7 @@ class _Compiler:
         self.line = e.lineno
         self.emit(BINOPS[type(e.op)])
 
-    def e_UnaryOp(self, e):
+    def e_UnaryOp(self, e: ast.UnaryOp) -> None:
         if isinstance(e.op, ast.Invert):
             self.fail(e, "~ is not supported. Did you mean 'not'?")
         self.expr(e.operand)
@@ -534,7 +548,7 @@ class _Compiler:
         elif isinstance(e.op, ast.Not):
             self.emit("NOT")
 
-    def e_BoolOp(self, e):
+    def e_BoolOp(self, e: ast.BoolOp) -> None:
         op = "JZK" if isinstance(e.op, ast.And) else "JNZK"
         ends = []
         for i, v in enumerate(e.values):
@@ -544,7 +558,7 @@ class _Compiler:
         for at in ends:
             self.patch(at)
 
-    def e_Compare(self, e):
+    def e_Compare(self, e: ast.Compare) -> None:
         for op in e.ops:
             if type(op) not in CMPOPS:
                 self.fail(e, "use ==, !=, <, >, <= or >= to compare")
@@ -565,7 +579,7 @@ class _Compiler:
         for at in ends:
             self.patch(at)
 
-    def e_IfExp(self, e):
+    def e_IfExp(self, e: ast.IfExp) -> None:
         self.expr(e.test)
         skip = self.jump("JZ")
         self.expr(e.body)
@@ -574,7 +588,7 @@ class _Compiler:
         self.expr(e.orelse)
         self.patch(end)
 
-    def e_Call(self, e):
+    def e_Call(self, e: ast.Call) -> None:
         if not isinstance(e.func, ast.Name):
             self.unsupported(e.func)
         name = e.func.id
@@ -594,8 +608,7 @@ class _Compiler:
                 return
             if name == "button":
                 self.flags |= FLAG_USES_BUTTON
-            self.arguments(e, name, [(a.name, None if a.default is lang.REQUIRED
-                                      else a.default) for a in f.args],
+            self.arguments(e, name, [(a.name, a.default) for a in f.args],
                            lang.signature(f))
             self.emit("SYS", f.id)
             return
@@ -605,8 +618,8 @@ class _Compiler:
                 self.fail(e, f"{name}() is used before its def. Move the def "
                              f"above this line")
             params = [p.arg for p in fn.args.args]
-            defaults = [None] * (len(params) - len(fn.args.defaults)) + \
-                       [self.constant(d) for d in fn.args.defaults]
+            defaults: list[float | None] = [None] * (len(params) - len(fn.args.defaults))
+            defaults += [self.constant(d) for d in fn.args.defaults]
             self.arguments(e, name, list(zip(params, defaults)),
                            f"{name}({', '.join(params)})")
             self.emit("CALL", index)
@@ -618,9 +631,10 @@ class _Compiler:
         hint = f". Did you mean {near[0]}()?" if near else ""
         self.fail(e, f"there is no function called '{name}'{hint}")
 
-    def arguments(self, e, name, params, sig):
+    def arguments(self, e: ast.Call, name: str,
+                  params: list[tuple[str, float | None]], sig: str) -> None:
         """Evaluate the call's arguments in order, filling in defaults."""
-        given = {}
+        given: dict[str, ast.expr] = {}
         if len(e.args) > len(params):
             self.fail(e, f"{name}() was given too many values. Use it like this: {sig}")
         for (pname, _), a in zip(params, e.args):
@@ -628,7 +642,9 @@ class _Compiler:
                 self.fail(e, "* is not supported here")
             given[pname] = a
         for k in e.keywords:
-            if k.arg not in [p for p, _ in params]:
+            if k.arg is None or k.arg not in [p for p, _ in params]:
+                if k.arg is None:
+                    self.fail(e, "** is not supported here")
                 self.fail(e, f"{name}() has nothing called '{k.arg}'. "
                              f"Use it like this: {sig}")
             if k.arg in given:
@@ -645,7 +661,7 @@ class _Compiler:
         self.line = e.lineno
 
     # ---- print ----------------------------------------------------------
-    def is_text(self, e):
+    def is_text(self, e: ast.expr) -> bool:
         if isinstance(e, ast.JoinedStr):
             return True
         if isinstance(e, ast.Constant):
@@ -656,17 +672,17 @@ class _Compiler:
             return self.is_text(e.left) or self.is_text(e.right)
         return False
 
-    def pieces(self, e):
+    def pieces(self, e: ast.expr) -> list[Piece]:
         """Split one print argument into text and (expression, decimals)."""
         if isinstance(e, ast.Constant) and isinstance(e.value, str):
             return [e.value]
         if isinstance(e, ast.JoinedStr):
-            out = []
+            out: list[Piece] = []
             for v in e.values:
-                if isinstance(v, ast.Constant):
-                    out.append(v.value)
-                else:
+                if isinstance(v, ast.FormattedValue):
                     out.append((v.value, self.decimals(v)))
+                elif isinstance(v, ast.Constant):
+                    out.append(str(v.value))
             return out
         if isinstance(e, ast.BinOp) and self.is_text(e):
             if not (self.is_text(e.left) and self.is_text(e.right)):
@@ -679,39 +695,46 @@ class _Compiler:
             return self.pieces(e.args[0])
         return [(e, None)]
 
-    def decimals(self, v):
+    def decimals(self, v: ast.FormattedValue) -> int | None:
         if v.conversion != -1:
             self.fail(v, "that kind of { } is not supported")
         if v.format_spec is None:
             return None
-        parts = v.format_spec.values
-        spec = parts[0].value if len(parts) == 1 and \
-            isinstance(parts[0], ast.Constant) else ""
-        if len(spec) == 3 and spec[0] == "." and spec[1] in "0123456" and spec[2] == "f":
-            return int(spec[1])
+        parts = v.format_spec.values if isinstance(v.format_spec, ast.JoinedStr) else []
+        if len(parts) == 1 and isinstance(parts[0], ast.Constant):
+            m = re.fullmatch(r"\.([0-6])f", str(parts[0].value))
+            if m:
+                return int(m[1])
         self.fail(v, "only formats like {x:.1f} are supported (0 to 6 decimals)")
 
-    def print(self, e):
+    def print(self, e: ast.Call) -> None:
         if e.keywords:
             self.fail(e, "print() only takes the things to print")
-        out = []
+        out: list[Piece] = []
         for i, a in enumerate(e.args):
             if i:
                 out.append(" ")
             out += self.pieces(a)
         run = ""
-        for p in out + [None]:
+        for p in out:
             if isinstance(p, str):
                 run += p
                 continue
-            if run:
-                self.text(run.replace("\0", ""), e)
-                run = ""
-            if p is not None:
-                value, places = p
-                self.expr(value)
-                if places is None:
-                    self.emit("PNUM")
-                else:
-                    self.emit("PFIX", places)
+            self.print_text(run, e)
+            run = ""
+            value, places = p
+            self.expr(value)
+            if places is None:
+                self.emit("PNUM")
+            else:
+                self.emit("PFIX", places)
+        self.print_text(run, e)
         self.emit("PNL")
+
+    def print_text(self, s: str, node: ast.AST) -> None:
+        """Print s.  Each line is printed by itself, as the robot sends them."""
+        s = s.replace("\0", "").replace("\r\n", "\n").replace("\r", "\n")
+        for i, line in enumerate(s.split("\n")):
+            if i:
+                self.emit("PNL")
+            self.text(line, node)

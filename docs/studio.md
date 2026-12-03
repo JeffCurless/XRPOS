@@ -127,7 +127,8 @@ fails if they ever differ. These parts are measured or estimated, in `xrpstudio/
 
 ## Worlds
 Each file in `studio/xrpstudio/worlds/` is one world. Copy one to add your own;
-the format is described at the top of `world.py`.
+the format is described at the top of `world.py`. Give it its own `name`. If a file
+cannot be used, Studio leaves it out and says why in the output pane when it starts.
 
 ## Code
 | File | What it does |
@@ -148,6 +149,13 @@ the PC and compare it with `vm.py`:
 ```bash
 cd studio && python3 -m unittest
 ```
+Check the types and the style too (on Debian or Raspberry Pi OS, the `mypy` and
+`pylint` packages). Both should find nothing. The settings are in `studio/pyproject.toml`.
+```bash
+cd studio && python3 -m mypy && python3 -m pylint xrpstudio tests robot_check.py
+```
+Everything needs type hints except `app.py` and the tests.
+
 With a robot on USB, this sends it programs that only calculate and print, and
 checks the results. Nothing moves:
 ```bash

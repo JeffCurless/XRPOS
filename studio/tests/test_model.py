@@ -43,7 +43,8 @@ class SameAsFirmware(unittest.TestCase):
             text = (XRP / name).read_text()
             for c_name, py_name in pairs.items():
                 m = re.search(rf"#define\s+{c_name}\s+([-\d.]+)", text)
-                self.assertIsNotNone(m, f"{c_name} is not in {name}")
+                if m is None:
+                    self.fail(f"{c_name} is not in {name}")
                 self.assertEqual(float(m[1]), getattr(model, py_name), c_name)
 
 

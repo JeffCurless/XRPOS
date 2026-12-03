@@ -34,6 +34,8 @@ import socket
 import threading
 import time
 import zlib
+from collections.abc import Callable
+from typing import Protocol
 
 CHUNK = 48                  # bytes of program per line (CHUNK_MAX in prog.c)
 NAME_MAX = 11
@@ -50,28 +52,44 @@ class LinkError(Exception):
     """Something went wrong; the message is for the user."""
 
 
-def find_port():
+class Link(Protocol):
+    """Moves bytes to and from the robot.  Problems raise LinkError."""
+
+    name: str
+
+    def read(self) -> bytes:
+        """Some bytes, or b"" if none came for a moment."""
+
+    def write(self, data: bytes, /) -> None:
+        """Send all of data."""
+
+    def close(self) -> None:
+        """Let go of the connection."""
+
+
+def find_port() -> str | None:
     """The serial port of a connected Pico, or None."""
     try:
-        import serial.tools.list_ports as lp
+        # pyserial is only needed for a USB cable.
+        import serial.tools.list_ports as lp    # pylint: disable=import-outside-toplevel
     except ImportError:
         raise LinkError("pyserial is not installed. Install it with: "
                         "pip install pyserial") from None
     for p in lp.comports():
         if p.vid == PICO_VID and p.pid in PICO_PIDS:
-            return p.device
+            return str(p.device)
     return None
 
 
 class SerialLink:
     """A USB cable."""
 
-    def __init__(self, port=None):
+    def __init__(self, port: str | None = None) -> None:
         port = port or find_port()
         if port is None:
             raise LinkError("No XRP found. Check the USB cable and that the "
                             "robot is on")
-        import serial
+        import serial                   # pylint: disable=import-outside-toplevel
         self.name = port
         self._errors = (serial.SerialException, OSError, TypeError)
         try:
@@ -87,20 +105,19 @@ class SerialLink:
                                 f"Linux, add yourself to the 'dialout' group") from None
             raise LinkError(f"Cannot open {port}: {text}") from None
 
-    def read(self):
-        """Some bytes, or b"" if none came for a moment."""
+    def read(self) -> bytes:
         try:
-            return self._ser.read(self._ser.in_waiting or 1)
+            return bytes(self._ser.read(self._ser.in_waiting or 1))
         except self._errors as e:
             raise LinkError("The robot was disconnected") from e
 
-    def write(self, data):
+    def write(self, data: bytes) -> None:
         try:
             self._ser.write(data)
         except self._errors as e:
             raise LinkError("The robot is not answering") from e
 
-    def close(self):
+    def close(self) -> None:
         try:
             self._ser.close()
         except self._errors:
@@ -110,7 +127,8 @@ class SerialLink:
 class TcpLink:
     """The robot's own WiFi network, which this computer has to have joined."""
 
-    def __init__(self, host=WIFI_HOST, port=WIFI_PORT, timeout=2.0):
+    def __init__(self, host: str = WIFI_HOST, port: int = WIFI_PORT,
+                 timeout: float = 2.0) -> None:
         self.name = "WiFi"
         self._start = b""
         try:
@@ -127,7 +145,7 @@ class TcpLink:
             if hasattr(socket, option):
                 self._sock.setsockopt(socket.IPPROTO_TCP, getattr(socket, option), value)
 
-    def read(self):
+    def read(self) -> bytes:
         try:
             if not select.select([self._sock], [], [], 0.1)[0]:
                 return b""
@@ -139,24 +157,25 @@ class TcpLink:
         self._start = (self._start + data)[:len(BUSY)]
         return data
 
-    def _why(self):
+    def _why(self) -> str:
         if self._start == BUSY:
             return "Another computer is using this robot"
         return "The WiFi connection to the robot was lost"
 
-    def write(self, data):
+    def write(self, data: bytes) -> None:
         try:
             self._sock.sendall(data)
         except OSError as e:
             raise LinkError(self._why()) from e
 
-    def close(self):
+    def close(self) -> None:
         self._sock.close()
 
 
-def open_link():
+def open_link() -> Link:
     """USB if a robot is plugged in, otherwise WiFi."""
-    usb_problem = port = None
+    usb_problem: LinkError | None = None
+    port = None
     try:
         port = find_port()
     except LinkError as e:              # no pyserial; WiFi does not need it
@@ -169,23 +188,24 @@ def open_link():
         raise usb_problem or e from None
 
 
-def program_name(stem):
+def program_name(stem: str) -> str:
     """Turn a file name into one the robot accepts."""
     name = re.sub(r"[^A-Za-z0-9_-]+", "_", stem).strip("_")[:NAME_MAX].strip("_")
     return name or "program"
 
 
 class RobotLink:
-    def __init__(self, link, reply_s=3.0):
+    def __init__(self, link: Link, reply_s: float = 3.0) -> None:
         self.link = link
-        self.events = queue.Queue()
+        self.events: queue.Queue[tuple[str, str]] = queue.Queue()
         self._reply_s = reply_s
-        self._replies = queue.Queue()
-        self._files = []
+        self._replies: queue.Queue[tuple[str, str]] = queue.Queue()
+        self._files: list[tuple[str, int]] = []
         self._lock = threading.Lock()       # one command at a time
+        self._stop_wanted = threading.Event()   # send() must let a stop through
         self._closing = False
         self._partial = b""                 # a long printed line so far
-        self._lost = None                   # why the connection ended
+        self._lost: str | None = None       # why the connection ended
         self._thread = threading.Thread(target=self._reader, daemon=True)
         self._thread.start()
         try:
@@ -194,7 +214,7 @@ class RobotLink:
             self.close()
             raise
 
-    def _hello(self):
+    def _hello(self) -> None:
         self.link.write(b"\r")              # finish any half-typed line
         for attempt in range(3):            # a robot that just started is slow
             try:
@@ -208,14 +228,14 @@ class RobotLink:
                                     "It may need newer XRPOS firmware (0.2.0 or "
                                     "later)") from None
 
-    def close(self):
+    def close(self) -> None:
         self._closing = True
         if threading.current_thread() is not self._thread:
             self._thread.join(timeout=1)
         self.link.close()
 
     # ---- incoming -------------------------------------------------------
-    def _reader(self):
+    def _reader(self) -> None:
         buf = b""
         while not self._closing:
             try:
@@ -230,7 +250,7 @@ class RobotLink:
             for line in lines:
                 self._line(line)
 
-    def _line(self, line):
+    def _line(self, line: bytes) -> None:
         while line.startswith(PROMPT):
             line = line[len(PROMPT):]
         if line[:2] in (b"| ", b"|+"):
@@ -246,17 +266,18 @@ class RobotLink:
             self._replies.put((kind, rest))
         elif kind == "file":
             name, _, size = rest.rpartition(" ")
-            self._files.append((name, int(size)))
+            if size.isdecimal():            # else damaged: list() will notice
+                self._files.append((name, int(size)))
         else:
             self.events.put((kind, rest))
 
     # ---- commands -------------------------------------------------------
-    def command(self, text):
+    def command(self, text: str) -> str:
         """Send one prog command; return what follows "ok"."""
         with self._lock:
             return self._command(text)
 
-    def _command(self, text, shell="prog"):
+    def _command(self, text: str, shell: str = "prog") -> str:
         while not self._replies.empty():
             self._replies.get_nowait()
         if self._lost is not None:
@@ -273,11 +294,13 @@ class RobotLink:
             if rest.split(" ")[0] == want:  # skip a late answer to something else
                 return rest[len(want):].strip()
 
-    def send(self, name, data, progress=lambda fraction: None):
+    def send(self, name: str, data: bytes,
+             progress: Callable[[float], object] = lambda fraction: None) -> None:
         """Store a program on the robot as <name>.xpc."""
         with self._lock:
             self._command(f"put {name} {len(data)}")
             for at in range(0, len(data), CHUNK):
+                self._stop_if_wanted()
                 line = f"data {at} {data[at:at + CHUNK].hex()}"
                 try:
                     self._command(line)
@@ -286,19 +309,31 @@ class RobotLink:
                         raise
                     self._command(line)     # sending a piece twice is harmless
                 progress(min(1.0, (at + CHUNK) / len(data)))
+            self._stop_if_wanted()
             self._command(f"end {zlib.crc32(data):08x}")
 
-    def run(self, name, now=False):
+    def run(self, name: str, now: bool = False) -> None:
         self.command(f"run {name}" + (" now" if now else ""))
 
-    def stop(self):
-        self.command("stop")
+    def stop(self) -> None:
+        """Stop the robot's program, even while another thread is in send()."""
+        self._stop_wanted.set()
+        with self._lock:
+            try:
+                self._stop_if_wanted()      # unless send() has done it
+            finally:
+                self._stop_wanted.clear()
 
-    def status(self):
+    def _stop_if_wanted(self) -> None:
+        if self._stop_wanted.is_set():
+            self._command("stop")
+            self._stop_wanted.clear()
+
+    def status(self) -> str:
         """For example "idle square: done"."""
         return self.command("status")
 
-    def make_idle(self):
+    def make_idle(self) -> None:
         """Stop whatever is running and wait until it has ended."""
         for _ in range(30):
             if not self.status().startswith("running"):
@@ -307,18 +342,24 @@ class RobotLink:
             time.sleep(0.1)
         raise LinkError("The robot's program will not stop")
 
-    def list(self):
+    def list(self) -> "list[tuple[str, int]]":
         """[(name, bytes)] of the programs on the robot."""
         with self._lock:
             self._files = []
-            self._command("list")
-            return list(self._files)
+            count = self._command("list")
+            if count != str(len(self._files)):
+                raise LinkError("The robot's answer was damaged. Try again")
+            return self._files
 
-    def remove(self, name):
+    def remove(self, name: str) -> None:
         self.command(f"rm {name}")
 
-    def wifi(self, what="status"):
+    def wifi(self, what: str = "status") -> tuple[bool, str, str, int]:
         """Do `net <what>`; return (on, name, password, channel)."""
         with self._lock:
-            on, name, password, channel, _ = self._command(what, "net").split()
-        return on == "on", name, password, int(channel)
+            answer = self._command(what, "net")
+        try:
+            on, name, password, channel, _ = answer.split()
+            return on == "on", name, password, int(channel)
+        except ValueError:
+            raise LinkError("The robot's answer was damaged. Try again") from None

@@ -9,4 +9,3 @@
 # but you may not sell the software itself, offer it as a paid service, or use it
 # in a product or service whose value derives substantially from the software
 # without prior written permission from the copyright holder.
-

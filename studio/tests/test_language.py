@@ -12,6 +12,9 @@
 
 """The compiler and the Python VM."""
 
+# The tests compare with what Python itself makes of their own small programs.
+# pylint: disable=eval-used
+
 import unittest
 import zlib
 
@@ -26,6 +29,7 @@ class FakeRobot:
 
     def __init__(self, answers=()):
         self.lines, self.calls = [], []
+        self.ms = 0
         self.answers = iter(answers)
 
     def print(self, text):
@@ -59,7 +63,7 @@ class Values(unittest.TestCase):
                   "-2 ** 2", "5.5 % 2", "-(3 + 4)", "+5", "200 * 300", "abs(-4)",
                   "min(3, 1, 2)", "max(3, 1, 2)", "int(-2.7)", "round(2.5)",
                   "round(3.5)", "round(-2.5)", "round(2.6)"):
-            self.shows(e, "%.6g" % eval(e))
+            self.shows(e, f"{eval(e):.6g}")
 
     def test_numbers_are_32_bit(self):
         self.shows("16777216 + 1", "1.67772e+07")
@@ -70,7 +74,7 @@ class Values(unittest.TestCase):
                   "1 < 2 < 3", "1 < 2 > 3", "3 > 2 > 1 > 0", "not 0", "not 5",
                   "True and False", "0 or 7", "3 and 4", "0 and 4", "1 or 2 and 0",
                   "5 if 1 > 2 else 6"):
-            self.shows(e, "%g" % eval(e))
+            self.shows(e, f"{eval(e):g}")
 
     def test_logic_skips_what_it_need_not_do(self):
         r = run("if 0 and button():\n  pass\nif 1 or button():\n  pass")
@@ -85,6 +89,12 @@ class Values(unittest.TestCase):
                 'print()\nprint("a" + str(d) + "b")\nprint("caf\u00e9")')
         self.assertEqual(r.lines, ["d is 12.345 cm", "12.3cm 12.345", "",
                                    "a12.345b", "caf\u00e9"])
+
+    def test_line_breaks_in_text(self):
+        # Each line is printed by itself: the robot marks every line it sends.
+        r = run('print("one\\ntwo", 3, "\\n")\nprint("a\\r\\nb\\rc")\n'
+                'print(f"x\\n{1}\\n")')
+        self.assertEqual(r.lines, ["one", "two 3 ", "", "a", "b", "c", "x", "1", ""])
 
     def test_long_text(self):
         s = "x" * 700
@@ -183,6 +193,10 @@ class StudentMistakes(unittest.TestCase):
         ("while 1\n  stop()", 1, "':'"),
         ("x = 1\n3 + x", 2, "does not do anything"),
         ("\0", 1, "cannot be used"),
+        ('x = 1\nprint("\\ud800")', 2, "cannot be used"),
+        ("\n" * 70000 + "stop()", 1, "too many lines"),
+        ("x = 1\ndef f(a, b, a):\n  return a", 2, "two parameters are called 'a'"),
+        ("drive(**3)", 1, "** is not supported"),
         ("x = " + "(" * 300 + "1" + ")" * 300, 1, ""),
     ]
     RUNTIME = [

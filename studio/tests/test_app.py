@@ -1,0 +1,140 @@
+# MIT License with Commons Clause
+#
+# Copyright (c) 2026 Jeff Curless
+#
+# Required Notice: Copyright (c) 2026 Jeff Curless.
+#
+# This software is licensed under the MIT License, subject to the Commons Clause
+# License Condition v1.0. You may use, copy, modify, and distribute this software,
+# but you may not sell the software itself, offer it as a paid service, or use it
+# in a product or service whose value derives substantially from the software
+# without prior written permission from the copyright holder.
+
+"""The window, with a pretend robot.  Skipped where no window can be opened."""
+
+import tempfile
+import threading
+import time
+import tkinter as tk
+import unittest
+from pathlib import Path
+from tkinter import ttk
+from unittest import mock
+
+from xrpstudio import app as studio
+from xrpstudio import world
+
+from .test_link import FakeLink
+
+
+class SlowLink(FakeLink):
+    """Answers nothing more while it is held."""
+
+    def __init__(self):
+        super().__init__()
+        self.go = threading.Event()
+        self.go.set()
+
+    def write(self, data):
+        self.go.wait(2)
+        super().write(data)
+
+
+class Window(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError as e:
+            self.skipTest(str(e))
+        self.addCleanup(self.close)
+        self.root.withdraw()
+        self.fake = SlowLink()
+        for name, value in (("open_link", lambda: self.fake),
+                            ("messagebox", mock.Mock())):
+            patch = mock.patch.object(studio, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def close(self):
+        for timer in self.root.tk.splitlist(self.root.tk.call("after", "info")):
+            self.root.tk.call("after", "cancel", timer)
+        self.root.destroy()
+
+    def open(self):
+        app = studio.App(self.root)
+
+        def disconnect():
+            if app.robot:
+                app.robot.close()
+        self.addCleanup(disconnect)
+        return app
+
+    def wait_idle(self, app):
+        end = time.monotonic() + 5
+        while app.busy:
+            self.assertLess(time.monotonic(), end, "still busy")
+            self.root.update()
+            time.sleep(0.005)
+
+    def shown(self, app):
+        return app.output.get("1.0", "end-1c")
+
+    def test_buttons_are_off_while_the_robot_is_busy(self):
+        app = self.open()
+        app.connect()
+        self.wait_idle(app)
+        buttons = (app.connect_button, app.send_button, app.robot_run_button,
+                   app.start_up_button, app.no_start_up_button, app.wifi_button)
+
+        def press(label):
+            win = next(w for w in self.root.winfo_children()
+                       if isinstance(w, tk.Toplevel))
+            for bar in win.winfo_children():
+                for b in bar.winfo_children():
+                    if isinstance(b, ttk.Button) and b.cget("text") == label:
+                        b.invoke()
+                        return
+            self.fail(f"no button {label}")
+
+        for what, action in (
+                ("send", app.send),
+                ("remove start-up", app.remove_start_up),
+                ("wifi", app.wifi),
+                ("new password", lambda: press("New password")),
+                ("wifi off", lambda: press("Turn WiFi off"))):
+            with self.subTest(what):
+                self.assertFalse(any(b.instate(["disabled"]) for b in buttons))
+                self.fake.go.clear()
+                action()
+                self.assertTrue(app.busy)
+                self.assertTrue(all(b.instate(["disabled"]) for b in buttons))
+                self.assertFalse(app.robot_stop_button.instate(["disabled"]))
+                self.fake.go.set()
+                self.wait_idle(app)
+
+    def test_a_program_with_a_mistake_says_so(self):
+        app = self.open()
+        app.editor.set(r'print("\ud800")')
+        app.run()
+        self.assertIn("Line 1: this text has a character", self.shown(app))
+
+    def test_a_bad_world_file_is_reported(self):
+        def load_all(problems):
+            problems.append("9_mine.json: 'size' is missing")
+            return world.load_all([])
+        with mock.patch.object(studio, "load_all", load_all):
+            self.assertIn("cannot be used: 9_mine.json", self.shown(self.open()))
+
+    def test_opening_a_file_from_windows(self):
+        app = self.open()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "mine.py"
+            path.write_text("drive(30)\n", encoding="utf-8-sig")
+            with mock.patch("tkinter.filedialog.askopenfilename",
+                            return_value=str(path)):
+                app.open()
+        self.assertEqual(app.editor.get(), "drive(30)\n")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -15,6 +15,7 @@
 import queue
 import socket
 import threading
+import time
 import unittest
 import zlib
 
@@ -24,9 +25,13 @@ from xrpstudio.link import BUSY, LinkError, RobotLink, TcpLink, program_name
 class FakeLink:
     """Behaves like the XRPOS shell: echoes, prompts and answers."""
 
+    name = "pretend"
+
     def __init__(self, lose=(), corrupt=False, old_firmware=False):
-        self.out = queue.Queue()
-        self.files, self.seen = {}, []
+        self.out: queue.Queue[bytes] = queue.Queue()
+        self.files: dict[str, bytes] = {}
+        self.seen: list[str] = []
+        self.rx_name, self.rx_size, self.rx = "", 0, b""
         self.lose = set(lose)               # commands whose answer gets lost
         self.corrupt, self.old = corrupt, old_firmware
         self.typed = b""
@@ -72,17 +77,17 @@ class FakeLink:
             return
         reply = f"@prog ok {cmd}"
         if cmd == "put":
-            self.name, self.size, self.rx = args[0], int(args[1]), b""
+            self.rx_name, self.rx_size, self.rx = args[0], int(args[1]), b""
         elif cmd == "data":
             at = int(args[0])
             self.rx = self.rx[:at] + bytes.fromhex(args[1])
         elif cmd == "end":
             if self.corrupt:
                 self.rx = b"x" + self.rx[1:]
-            if zlib.crc32(self.rx) != int(args[0], 16) or len(self.rx) != self.size:
+            if zlib.crc32(self.rx) != int(args[0], 16) or len(self.rx) != self.rx_size:
                 reply = "@prog err the program was damaged on the way"
             else:
-                self.files[self.name] = self.rx
+                self.files[self.rx_name] = self.rx
         elif cmd == "list":
             for n, d in self.files.items():
                 self.say(f"@prog file {n} {len(d)}")
@@ -112,7 +117,7 @@ class Link(unittest.TestCase):
 
     def test_send_and_list(self):
         fake, robot = self.connect()
-        done = []
+        done: list[float] = []
         robot.send("square", self.DATA, done.append)
         self.assertEqual(fake.files, {"square": self.DATA})
         self.assertEqual(done[-1], 1.0)
@@ -150,6 +155,42 @@ class Link(unittest.TestCase):
         fake.busy = 10 ** 6
         with self.assertRaisesRegex(LinkError, "will not stop"):
             robot.make_idle()
+
+    def test_stop_does_not_wait_for_a_transfer(self):
+        fake, robot = self.connect()
+        stopper = threading.Thread(target=robot.stop)
+
+        def progress(_fraction):
+            if not stopper.ident:
+                stopper.start()
+                while not robot._stop_wanted.is_set():  # pylint: disable=protected-access
+                    time.sleep(0.001)
+        robot.send("square", self.DATA, progress)
+        stopper.join(2)
+        self.assertEqual(fake.files["square"], self.DATA)
+        self.assertEqual(fake.seen.count("prog stop"), 1)
+        # Straight after the piece being sent when it was asked for.
+        self.assertEqual(fake.seen.index("prog stop"),
+                         [s[:11] for s in fake.seen].index("prog data 0") + 1)
+
+    def test_a_stop_that_fails_is_not_done_later(self):
+        fake, robot = self.connect(lose=["prog stop"])
+        with self.assertRaisesRegex(LinkError, "did not answer"):
+            robot.stop()
+        robot.send("square", self.DATA)
+        self.assertEqual(fake.seen.count("prog stop"), 1)
+
+    def test_a_damaged_answer_does_not_end_the_connection(self):
+        fake, robot = self.connect()
+        fake.files = {"square": b"abc", "sq 5x2": b""}
+        real, fake.say = fake.say, lambda text: real(text.replace("5x2 0", "5x2"))
+        with self.assertRaisesRegex(LinkError, "damaged"):
+            robot.list()
+        del fake.files["sq 5x2"]
+        self.assertEqual(robot.list(), [("square", 3)])
+        fake.say = lambda text: real("@net ok on XRP")
+        with self.assertRaisesRegex(LinkError, "damaged"):
+            robot.wifi("on")
 
     def test_unplugged(self):
         fake, robot = self.connect()

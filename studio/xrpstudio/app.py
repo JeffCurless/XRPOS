@@ -19,13 +19,15 @@ import re
 import threading
 import time
 import tkinter as tk
+from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from tkinter import filedialog, font, messagebox, ttk
 
 from . import lang, model
 from .compiler import CompileError, compile_source
 from .link import START_UP, LinkError, RobotLink, TcpLink, open_link, program_name
-from .sim import Simulation
+from .sim import Robot, Simulation
 from .vm import VMError
 from .world import load_all
 
@@ -101,7 +103,7 @@ class Editor(ttk.Frame):
             if box is None:
                 break
             self.numbers.create_text(36, box[1], anchor="ne", font=self.fixed,
-                                     fill="#8b949e", text=i.split(".")[0])
+                                     fill="#8b949e", text=i.partition(".")[0])
             nxt = self.text.index(f"{i}+1line")
             if nxt == i:
                 break
@@ -120,7 +122,7 @@ class Editor(ttk.Frame):
             self.text.tag_remove(tag, "1.0", "end")
         for n, line in enumerate(self.get().split("\n"), 1):
             for m in TOKEN.finditer(line):
-                kind = m.lastgroup
+                kind = m.lastgroup or ""
                 if kind == "word":
                     w = m.group()
                     if w in lang.FUNCS or w in ("print", "range"):
@@ -166,7 +168,9 @@ class View(tk.Canvas):
     def __init__(self, parent):
         super().__init__(parent, width=640, height=480, background="#d8dde3",
                          highlightthickness=0)
-        self.robot = None
+        self.robot: Robot | None = None
+        self.k = 1.0                    # pixels per cm
+        self.ox = self.oy = 0.0         # where the world's corner is
         self.bind("<Configure>", lambda e: self.draw_world())
 
     def show(self, robot):
@@ -247,20 +251,24 @@ class View(tk.Canvas):
 class App:
     def __init__(self, root):
         self.root = root
-        self.path = None
+        self.path: Path | None = None
         self.dirty = False
-        self.worlds = {w.name: w for w in load_all()}
-        self.sim = None
-        self.last = None
+        problems: list[str] = []
+        self.worlds = {w.name: w for w in load_all(problems)}
+        self.sim = Simulation(next(iter(self.worlds.values())))
+        self.last: float | None = None
         self.behind = 0.0
-        self.robot = None               # RobotLink while connected
+        self.robot: RobotLink | None = None     # while connected
         self.robot_running = False
         self.busy = False               # a worker thread is talking to the robot
-        self.todo = queue.Queue()       # work the threads hand back to the window
-        self.running_source = None      # what the robot is running, if we sent it
+        # Work the threads hand back to the window.
+        self.todo: queue.Queue[Callable[[], object]] = queue.Queue()
+        self.running_source: str | None = None  # what the robot is running, if we sent it
 
         fixed = font.nametofont("TkFixedFont").copy()
         fixed.configure(size=12)
+        self.big = fixed.copy()         # Tk drops a font nobody holds
+        self.big.configure(size=20, weight="bold")
         self._menu()
         self._toolbar()
 
@@ -290,18 +298,28 @@ class App:
 
         self.load_text(NEW_PROGRAM, None)
         self.reset()
+        for problem in problems:
+            self.write(f"This world cannot be used: {problem}", "error")
         self.robot_says("Not connected")
         root.protocol("WM_DELETE_WINDOW", self.quit)
         for key, fn in (("<F5>", self.run), ("<Escape>", self.stop),
                         ("<Control-s>", self.save), ("<Control-o>", self.open),
                         ("<Control-n>", self.new)):
-            root.bind(key, lambda e, fn=fn: (fn(), "break")[1])
+            root.bind(key, self._key(fn))
         # Text has its own Ctrl-O and Ctrl-N; ours must win.
-        self.editor.text.bind("<Control-o>", lambda e: (self.open(), "break")[1])
-        self.editor.text.bind("<Control-n>", lambda e: (self.new(), "break")[1])
+        self.editor.text.bind("<Control-o>", self._key(self.open))
+        self.editor.text.bind("<Control-n>", self._key(self.new))
         self.tick()
 
     # ---- window ---------------------------------------------------------
+    @staticmethod
+    def _key(fn: Callable[[], object]) -> Callable[[object], str]:
+        """Do fn() for a key, and nothing else that the key would do."""
+        def pressed(_event: object) -> str:
+            fn()
+            return "break"
+        return pressed
+
     def _menu(self):
         bar = tk.Menu(self.root)
         f = tk.Menu(bar, tearoff=False)
@@ -315,7 +333,7 @@ class App:
         ex = tk.Menu(bar, tearoff=False)
         for p in sorted(EXAMPLES.glob("*.py")):
             label = p.stem.split("_", 1)[1].replace("_", " ").capitalize()
-            ex.add_command(label=label, command=lambda p=p: self.example(p))
+            ex.add_command(label=label, command=partial(self.example, p))
         bar.add_cascade(label="Examples", menu=ex)
         h = tk.Menu(bar, tearoff=False)
         h.add_command(label="Robot functions", command=self.help)
@@ -381,7 +399,7 @@ class App:
         at_end = o.yview()[1] > 0.99
         o.configure(state="normal")
         o.insert("end", text + "\n", tag or ())
-        extra = int(o.index("end-1c").split(".")[0]) - MAX_OUTPUT_LINES
+        extra = int(o.index("end-1c").partition(".")[0]) - MAX_OUTPUT_LINES
         if extra > 0:
             o.delete("1.0", f"{extra + 1}.0")
         o.configure(state="disabled")
@@ -434,7 +452,7 @@ class App:
         if not name:
             return
         try:
-            source = Path(name).read_text(encoding="utf-8")
+            source = Path(name).read_text(encoding="utf-8-sig")     # Windows may add a mark
         except (OSError, UnicodeDecodeError) as e:
             messagebox.showerror("XRP Studio", f"Cannot open {name}:\n{e}")
             return
@@ -479,13 +497,12 @@ class App:
         self.behind = 0.0
 
     def stop(self):
-        if self.sim and self.sim.running:
+        if self.sim.running:
             self.sim.stop()
             self.write("Stopped.", "note")
 
     def reset(self):
-        if self.sim:
-            self.sim.stop()
+        self.sim.stop()
         self.sim = Simulation(self.worlds[self.world.get()],
                               SLIP if self.slip.get() else 0.0, self.write)
         self.editor.mark("running", None)
@@ -563,13 +580,14 @@ class App:
                   self.start_up_button, self.no_start_up_button):
             b.state(["!disabled" if on and not self.busy else "disabled"])
         # Over WiFi, changing the WiFi would cut the connection.
-        usb = on and not isinstance(self.robot.link, TcpLink)
+        usb = self.robot is not None and not isinstance(self.robot.link, TcpLink)
         self.wifi_button.state(["!disabled" if usb and not self.busy else "disabled"])
         self.robot_stop_button.state(["!disabled" if on else "disabled"])
 
-    def in_background(self, work, then=None):
-        """Run work() on a thread, then then(result) in the window."""
+    def in_background(self, text, work, then):
+        """Show text, run work() on a thread, then then(result) in the window."""
         self.busy = True
+        self.robot_says(text)           # this also turns the buttons off
 
         def finish(result, error):
             self.busy = False
@@ -577,16 +595,18 @@ class App:
                 self.robot_says("Problem: see the output" if self.robot
                                 else "Not connected")
                 self.write(f"Robot: {error}", "error")
-            elif then:
+            else:
                 then(result)
 
         def body():
-            result = error = None
+            result: object = None
+            error: object = None
             try:
                 result = work()
             except LinkError as e:
                 error = e
-            except Exception as e:          # never leave the buttons stuck
+            # Never leave the buttons stuck.
+            except Exception as e:          # pylint: disable=broad-exception-caught
                 error = f"unexpected problem: {e!r}"
             self.todo.put(lambda: finish(result, error))
 
@@ -605,20 +625,21 @@ class App:
                 if isinstance(robot.link, TcpLink):
                     robot.link.name = f"{robot.wifi()[1]} by WiFi"
                 return robot, robot.status()
-            except LinkError:
+            except Exception:
                 robot.close()
                 raise
 
         def connected(result):
-            self.robot, status = result
-            self.robot_says(f"Connected ({self.robot.link.name})")
+            robot, status = result
+            self.robot = robot
+            self.robot_says(f"Connected ({robot.link.name})")
             self.robot_running = status.startswith("running")
             # A start-up program may have run with nobody watching.
             state, _, what = status.partition(" ")
             name, _, last = what.partition(": ")
             if state == "running":
                 self.write(f"Robot: {name} is running.", "note")
-            elif name == START_UP and self.robot.events.empty():
+            elif name == START_UP and robot.events.empty():
                 # (Otherwise its output was waiting for us, and says it all.)
                 error = re.fullmatch(r"error (\d+) (.*)", last)
                 if error:
@@ -626,11 +647,12 @@ class App:
                 self.write(f"Robot: last result of {name}: {last}",
                            "error" if error or "did not" in last else "note")
 
-        self.in_background(work, connected)
-        self.robot_says("Connecting...")
+        self.in_background("Connecting...", work, connected)
 
     def send(self, run=False, start_up=False):
         robot, source = self.robot, self.editor.get()
+        if robot is None:
+            return
         self.editor.mark("error", None)
         try:
             data = compile_source(source).to_bytes()
@@ -668,11 +690,12 @@ class App:
             else:
                 self.robot_says(f"{name} is on the robot")
 
-        self.in_background(work, sent)
-        self.robot_says(f"Sending {name}")
+        self.in_background(f"Sending {name}", work, sent)
 
     def remove_start_up(self):
         robot = self.robot
+        if robot is None:
+            return
 
         def work():
             if all(name != START_UP for name, _ in robot.list()):
@@ -686,27 +709,27 @@ class App:
             self.write("Robot: start-up program removed." if was_there else
                        "Robot: there is no start-up program.", "note")
 
-        self.in_background(work, removed)
+        self.in_background("Removing the start-up program", work, removed)
 
     def wifi(self):
         """Turn the robot's own network on, and show how to join it."""
         robot = self.robot
-        self.in_background(lambda: robot.wifi("on"), self.show_wifi)
-        self.robot_says("Turning WiFi on")
+        if robot is None:
+            return
+        self.in_background("Turning WiFi on", lambda: robot.wifi("on"), self.show_wifi)
 
     def show_wifi(self, result):
         _, name, password, _ = result
         robot = self.robot
+        if robot is None:
+            return
         self.robot_says("WiFi is on")
         win = tk.Toplevel(self.root, padx=20, pady=16)
         win.title("The robot's WiFi")
         win.transient(self.root)
-        big = font.nametofont("TkFixedFont").copy()
-        big.configure(size=20, weight="bold")
-        win.big = big                       # Tk drops a font nobody holds
         for row, (label, value) in enumerate((("Network", name), ("Password", password))):
             ttk.Label(win, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12))
-            e = tk.Entry(win, font=big, width=12, relief="flat")
+            e = tk.Entry(win, font=self.big, width=12, relief="flat")
             e.insert(0, value)
             e.configure(state="readonly")   # can still be selected and copied
             e.grid(row=row, column=1, sticky="w", pady=4)
@@ -717,11 +740,11 @@ class App:
             "If your computer goes back to another network, turn off automatic "
             "connection for that one.")).grid(row=2, column=0, columnspan=2, pady=12)
 
-        def change(what, then):
+        def change(text, what, then):
             if self.robot is not robot or self.busy:
                 return
             win.destroy()
-            self.in_background(lambda: robot.wifi(what), then)
+            self.in_background(text, lambda: robot.wifi(what), then)
 
         def off(_):
             self.robot_says("WiFi is off")
@@ -730,13 +753,16 @@ class App:
         bar = ttk.Frame(win)
         bar.grid(row=3, column=0, columnspan=2, sticky="e")
         for text, command in (
-                ("New password", lambda: change("newpass", self.show_wifi)),
-                ("Turn WiFi off", lambda: change("off", off)),
+                ("New password", lambda: change(
+                    "Changing the password", "newpass", self.show_wifi)),
+                ("Turn WiFi off", lambda: change("Turning WiFi off", "off", off)),
                 ("Close", win.destroy)):
             ttk.Button(bar, text=text, command=command).pack(side="left", padx=3)
 
     def stop_robot(self):
         robot = self.robot
+        if robot is None:
+            return
 
         def body():
             try:
@@ -779,7 +805,7 @@ class App:
             if self.running_source == self.editor.get() and line.isdigit():
                 self.editor.mark("error", int(line))
                 self.editor.text.see(f"{line}.0")
-        elif kind == "lost":
+        elif kind == "lost" and self.robot is not None:
             self.robot.close()
             self.robot = None
             self.robot_says("Not connected")

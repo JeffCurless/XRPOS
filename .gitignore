@@ -1,4 +1,5 @@
 builds/
 kits/
 __pycache__/
+.mypy_cache/
 commit.txt

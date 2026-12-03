@@ -79,11 +79,15 @@ def python_trace(prog):
 @unittest.skipUnless(shutil.which("gcc") and (ROOT / "vm" / "xvm.c").exists(),
                      "needs gcc and the firmware source")
 class SameAsRobot(unittest.TestCase):
+    tmp: Path
+    exe: Path
+
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(cls.tmp.cleanup)
-        cls.exe = Path(cls.tmp.name) / "xvm_run"
+        tmp = tempfile.TemporaryDirectory()     # pylint: disable=consider-using-with
+        cls.addClassCleanup(tmp.cleanup)
+        cls.tmp = Path(tmp.name)
+        cls.exe = cls.tmp / "xvm_run"
         subprocess.run(["gcc", *FLAGS, f"-I{ROOT}", str(ROOT / "vm/xvm.c"),
                         str(ROOT / "vm/test/xvm_run.c"), "-lm", "-o", str(cls.exe)],
                        check=True)
@@ -92,10 +96,11 @@ class SameAsRobot(unittest.TestCase):
         """Run many program files; a crash or sanitizer report fails the test."""
         names = []
         for i, data in enumerate(files):
-            p = Path(self.tmp.name) / f"{i}.xpc"
+            p = self.tmp / f"{i}.xpc"
             p.write_bytes(data)
             names.append(str(p))
-        r = subprocess.run([str(self.exe), str(MAX_MS), *names], capture_output=True)
+        r = subprocess.run([str(self.exe), str(MAX_MS), *names], capture_output=True,
+                           check=False)
         self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace")[-3000:])
         out = r.stdout.decode("utf-8", errors="replace").split("\n=====\n")
         self.assertEqual(len(out), len(files) + 1)
@@ -123,6 +128,7 @@ class SameAsRobot(unittest.TestCase):
             "for i in range(10, 0, -3):\n  for j in range(i):\n    if j == 2:\n"
             "      continue\n    if j > 4:\n      break\n    print(i, j)",
             "x = 0\nwhile True:\n  x += 1",
+            r'print("one\ntwo", 3, "\n")',
             "def deep(a, b, c, d):\n  e = a\n  f = b\n  g = c\n  h = d\n"
             "  return deep(e, f, g, h) + 1\nprint(deep(1, 2, 3, 4))",
             "def many(n):\n" + "".join(f"  v{i} = n\n" for i in range(40)) +
@@ -170,7 +176,7 @@ class SameAsRobot(unittest.TestCase):
         ops = "+ - * / // % < <= > >= == !=".split()
         sources = []
         for _ in range(1500):
-            a, b = self.numbers(rng, 2)
+            a, b = self.numbers(rng, 2)     # pylint: disable=unbalanced-tuple-unpacking
             sources.append(
                 f"a = {a!r}\nb = {b!r}\n"
                 f"print(a, b, f'{{a:.{rng.randint(0, 6)}f}}')\n"
@@ -208,7 +214,7 @@ class SameAsRobot(unittest.TestCase):
         data = bytes(int(h, 16) for h in re.findall(r"0x([0-9A-F]{2}),", body))
         prog = compile_source(src)
         self.assertEqual(prog.to_bytes(), data)
-        want = re.search(r'VMTEST_EXPECT "(.*)"', text)[1]
+        want = re.findall(r'VMTEST_EXPECT "(.*)"', text)[0]
         got = python_trace(prog).split("\n")[:-1]
         self.assertEqual("".join(g + "/" for g in got), want)
 

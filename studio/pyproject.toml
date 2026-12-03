@@ -1,0 +1,38 @@
+# Settings for the checks described in docs/studio.md.  Nothing here is installed.
+
+[tool.mypy]
+python_version = "3.10"
+files = ["xrpstudio", "robot_check.py", "tests"]
+exclude = ["/examples/"]        # student programs, not ordinary Python
+strict = true
+
+# The window and the tests are checked, but do not need type hints.
+[[tool.mypy.overrides]]
+module = ["xrpstudio.app", "xrpstudio.__main__", "tests.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_calls = false
+
+[[tool.mypy.overrides]]
+module = ["serial.*"]
+ignore_missing_imports = true
+
+[tool.pylint.main]
+py-version = "3.10"
+ignore = ["examples"]
+
+[tool.pylint.basic]
+bad-names = []
+
+[tool.pylint.classes]
+defining-attr-methods = ["__init__", "reset", "setUp", "setUpClass"]
+
+[tool.pylint."messages control"]
+disable = [
+    "missing-module-docstring", "missing-class-docstring", "missing-function-docstring",
+    "invalid-name",             # s_If and e_Call are named after Python's ast classes
+    "too-few-public-methods", "too-many-ancestors", "too-many-arguments",
+    "too-many-branches", "too-many-instance-attributes", "too-many-locals",
+    "too-many-positional-arguments", "too-many-public-methods", "too-many-statements",
+    "duplicate-code",           # the licence at the top of every file
+]

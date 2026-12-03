@@ -69,17 +69,18 @@ WHEEL_CIRC_CM = math.pi * WHEEL_DIAMETER_CM
 class PID:
     """Same calculation as xrp/pid.c."""
 
-    def __init__(self, kp, ki, kd, max_output=1.0, min_output=0.0,
-                 max_integral=1.0e9, tolerance=0.0, tolerance_count=1):
+    def __init__(self, kp: float, ki: float, kd: float, max_output: float = 1.0,
+                 min_output: float = 0.0, max_integral: float = 1.0e9,
+                 tolerance: float = 0.0, tolerance_count: int = 1) -> None:
         self.kp, self.ki, self.kd = kp, ki, kd
         self.max_output, self.min_output = max_output, min_output
         self.max_integral = max_integral
         self.tolerance, self.tolerance_count = tolerance, tolerance_count
         self.integral = 0.0
-        self.prev = None
+        self.prev: float | None = None
         self.in_tol = 0
 
-    def update(self, error, dt):
+    def update(self, error: float, dt: float) -> float:
         self.integral = max(-self.max_integral,
                             min(self.max_integral, self.integral + error * dt))
         deriv = 0.0 if self.prev is None else (error - self.prev) / dt
@@ -97,5 +98,5 @@ class PID:
         return out
 
     @property
-    def done(self):
+    def done(self) -> bool:
         return self.in_tol >= self.tolerance_count

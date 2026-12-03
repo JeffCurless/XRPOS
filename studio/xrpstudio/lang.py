@@ -18,16 +18,27 @@ ids and limits are part of the pcode format: the C VM on the robot
 """
 
 import struct
-from collections import namedtuple
-
-REQUIRED = object()
-
-# One argument: name, default, and the range of values that make sense.
-Arg = namedtuple("Arg", "name default lo hi whole")
-Func = namedtuple("Func", "id name args help")
+from typing import NamedTuple
 
 
-def _a(name, lo, hi, default=REQUIRED, whole=False):
+class Arg(NamedTuple):
+    """One argument, and the range of values that make sense."""
+    name: str
+    default: float | None       # None: it has to be given
+    lo: float
+    hi: float
+    whole: bool
+
+
+class Func(NamedTuple):
+    id: int
+    name: str
+    args: list[Arg]
+    help: str
+
+
+def _a(name: str, lo: float, hi: float, default: float | None = None,
+       whole: bool = False) -> Arg:
     if abs(lo) < BIG:           # limits are 32-bit too, like every number
         lo, hi = struct.unpack("<2f", struct.pack("<2f", lo, hi))
     return Arg(name, default, lo, hi, whole)
@@ -75,16 +86,16 @@ BY_ID = {f.id: f for f in _FUNCS}
 DISTANCE_NONE = 999.0   # what distance() gives when there is no echo
 
 
-def drive_timeout_ms(cm):
+def drive_timeout_ms(cm: float) -> int:
     return 3000 + int(abs(cm) * 200)
 
 
-def turn_timeout_ms(degrees):
+def turn_timeout_ms(degrees: float) -> int:
     return 3000 + int(abs(degrees) * 30)
 
 
-def signature(f):
+def signature(f: Func) -> str:
     parts = []
     for a in f.args:
-        parts.append(a.name if a.default is REQUIRED else f"{a.name}={a.default:g}")
+        parts.append(a.name if a.default is None else f"{a.name}={a.default:g}")
     return f"{f.name}({', '.join(parts)})"
