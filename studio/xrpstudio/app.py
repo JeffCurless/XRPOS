@@ -264,6 +264,10 @@ class App:
         self._menu()
         self._toolbar()
 
+        # Before the panes, so that they give up space in a short window, not this.
+        self.status = ttk.Label(root, anchor="w", padding=(8, 3))
+        self.status.pack(side="bottom", fill="x")
+
         panes = ttk.PanedWindow(root, orient="horizontal")
         panes.pack(fill="both", expand=True)
         self.editor = Editor(panes, fixed, self._edited)
@@ -283,9 +287,6 @@ class App:
         bar.pack(side="right", fill="y")
         self.output.pack(fill="both", expand=True)
         right.add(box, weight=1)
-
-        self.status = ttk.Label(root, anchor="w", padding=(8, 3))
-        self.status.pack(fill="x")
 
         self.load_text(NEW_PROGRAM, None)
         self.reset()
