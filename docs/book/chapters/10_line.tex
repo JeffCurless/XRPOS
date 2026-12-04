@@ -105,9 +105,35 @@ Remember to change the number in \emph{both} places on line 4.
 Make a loop of black tape, about 2 cm wide, on a light floor. Use gentle curves. Start with
 the robot's two line sensors over the tape.
 
-Your floor is not as white as the simulator's. Run a program that prints \code{line_left()} and
-\code{line_right()} over the tape and over the bare floor, and look at the numbers. If the
-difference between them is small, steer harder by using a bigger number than 12.
+Your floor is not as white as the simulator's, so you may need to \word{calibrate} the robot first.
+That means measuring what its sensors see on \emph{your} floor and \emph{your} tape, and then choosing
+numbers that fit.
+
+\prog{line_calibrate}
+
+Stay connected, so that you can see what it prints. Press \key{Send and run}, and press the robot's
+button once to start the program. Then:
+\begin{enumerate}
+  \item Put both sensors over the bare floor, and press the button.
+  \item Put both sensors over black tape, and press the button again. If the tape is too narrow for
+    both, stick two short pieces side by side.
+  \item Take the floor number away from the tape number. This is the \emph{difference}.
+  \item Work out 10 ÷ the difference. Use the answer instead of 12, in both places on line 4 of
+    \code{line_follow}.
+\end{enumerate}
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+ & Floor & Tape & Difference & Steering number \\ \midrule
+The simulator & 0.1 & 0.9 & 0.8 & 10 ÷ 0.8 = about 12 \\
+A darker floor & 0.6 & 0.9 & 0.3 & 10 ÷ 0.3 = about 33 \\ \bottomrule
+\end{tabular}
+\end{center}
+
+On a dark floor the difference is small, so the robot steers too gently and runs off the line at the
+bends. A bigger steering number fixes that. If the difference is less than 0.2, put the tape on
+white paper or find a lighter floor. Calibrate again when you move to a different floor.
 
 \begin{trythis}
   \item Fill in the table above.
@@ -118,6 +144,7 @@ difference between them is small, steer harder by using a bigger number than 12.
 
 \begin{learned}
   \item \code{line_left()} and \code{line_right()} are near 0 for white and near 1 for black.
+  \item Calibrating means measuring your own floor and tape, and choosing numbers that fit.
   \item Two wheels at different speeds make a curve.
   \item \code{elif} asks another question when the first answer was False.
   \item Steering by \emph{how far off} you are is smoother than steering all or nothing.

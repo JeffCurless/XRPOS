@@ -65,10 +65,12 @@ float pid_update(xrp_pid_t *p, float error, float dt_s)
         if (p->in_tol < 1000000) { p->in_tol++; }
     } else {
         p->in_tol = 0;
-        /* Lift tiny outputs over static friction while still off target. */
+        /* Lift tiny outputs over static friction while still off target.
+         * Only towards the target: lifting the derivative's gentle braking
+         * too would make the output jump between +min and -min. */
         if (p->min_output > 0.0f) {
-            if (out > 0.0f && out <  p->min_output) { out =  p->min_output; }
-            if (out < 0.0f && out > -p->min_output) { out = -p->min_output; }
+            if (error > 0.0f && out > 0.0f && out <  p->min_output) { out =  p->min_output; }
+            if (error < 0.0f && out < 0.0f && out > -p->min_output) { out = -p->min_output; }
         }
     }
     return out;

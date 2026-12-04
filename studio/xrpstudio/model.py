@@ -39,7 +39,7 @@ STRAIGHT_MIN_OUT = 0.12
 HEADING_KP = 0.075
 TURN_KP, TURN_KI, TURN_KD = 0.015, 0.0, 0.0015
 TURN_TOL_DEG = 1.5
-TURN_MIN_OUT = 0.20
+TURN_MIN_OUT = 0.30
 
 # --- From xrp/control.h and xrp/rangefinder.h -------------------------------
 CONTROL_MS = 10
@@ -50,9 +50,9 @@ PROGRAM_TICK_MS = 2         # 200 instructions, or one print()
 
 # --- Estimates --------------------------------------------------------------
 # The two marked "fitted" make 90 degree turns take as long as they did on the
-# robot in xrptest turncal: 0.98 s at effort 0.5 and 1.40 s at 0.3.
+# robot in xrptest turncal: 0.89 s at effort 0.5 and 1.35 s at 0.3.
 MOTOR_TAU_S = 0.10          # how quickly a wheel changes speed (fitted, see below)
-SPIN_DRAG = 0.10            # extra effort lost when spinning on the spot (fitted)
+SPIN_DRAG = 0.13            # extra effort lost when spinning on the spot (fitted)
 BODY_RADIUS_CM = 10.0       # the robot is a circle when it touches a wall
 RANGE_AHEAD_CM = 8.0        # rangefinder, ahead of the middle of the wheels
 RANGE_MAX_CM = 400.0
@@ -91,9 +91,10 @@ class PID:
             self.in_tol += 1
         else:
             self.in_tol = 0
-            if 0 < out < self.min_output:
+            # Only towards the target, so that gentle braking stays gentle.
+            if error > 0 and 0 < out < self.min_output:
                 out = self.min_output
-            elif -self.min_output < out < 0:
+            elif error < 0 and -self.min_output < out < 0:
                 out = -self.min_output
         return out
 

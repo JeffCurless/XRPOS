@@ -39,8 +39,8 @@ MAY_TOUCH = {"avoid"}
 ENDLESS = {"avoid", "line_if", "line_follow", "guard", "button_squares"}
 
 # What the text says: program -> (seconds, cm from the start at the end).
-FACTS = {"square": (10.3, 2.3), "ten_squares": (103.2, 23.2),
-         "better_squares": (103.6, 1.0)}
+FACTS = {"square": (9.7, 2.3), "ten_squares": (97.2, 22.9),
+         "better_squares": (96.8, 0.9)}
 
 BROKEN = (HERE / "programs" / "broken.txt").read_text(encoding="utf-8")
 

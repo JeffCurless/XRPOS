@@ -18,7 +18,7 @@
  * Mirrors XRPLib's PID: output = kp*e + ki*integral(e) + kd*de/dt, clamped
  * to [-max_output, max_output].  A non-zero min_output lifts small outputs
  * to that magnitude (to overcome static friction) while the error is still
- * outside tolerance.  pid_is_done() is true once |error| <= tolerance for
+ * outside tolerance and the output pushes towards the target.  pid_is_done() is true once |error| <= tolerance for
  * tolerance_count consecutive updates.
  */
 

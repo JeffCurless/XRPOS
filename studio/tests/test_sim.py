@@ -73,8 +73,8 @@ class Moves(unittest.TestCase):
         self.assertAlmostEqual(r.x - 500, 60, delta=3)
 
     def test_turns_take_as_long_as_the_real_robot(self):
-        # xrptest turncal, 2026-12-02: mean times of the encoder turns.
-        for effort, real_ms in ((0.5, 977), (0.3, 1403)):
+        # xrptest turncal, 2026-12-03, XRPOS 0.4.8: mean times of the encoder turns.
+        for effort, real_ms in ((0.5, 891), (0.3, 1348)):
             r = Robot(BIG_FLOOR)
             for ms in r.f_turn(90, effort):
                 for _ in range(ms):

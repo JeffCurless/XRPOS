@@ -37,7 +37,7 @@
 #define TURN_KI            0.0f
 #define TURN_KD            0.0015f
 #define TURN_TOL_DEG       1.5f
-#define TURN_MIN_OUT       0.20f
+#define TURN_MIN_OUT       0.30f
 
 #define LOOP_MS            XRP_CONTROL_PERIOD_MS
 

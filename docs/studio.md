@@ -77,6 +77,9 @@ The network is now there whenever the robot is on. Each session:
 - One computer can use a robot at a time.
 - If the connection is lost, a running program carries on. The robot's button always
   stops it.
+- If you press the robot's reset button by mistake, the robot restarts and its network
+  goes away for a moment. Turn the computer's WiFi off and on, join the robot's network
+  again and press **Connect**.
 - If a USB cable is plugged in, **Connect** uses that.
 - Anyone with the password can use the robot. **WiFi... > New password** changes it.
   **Turn WiFi off** turns it off until you turn it on again over USB.
