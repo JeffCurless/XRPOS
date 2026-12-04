@@ -5,11 +5,11 @@ functions and a bigger program, and then gives you some ideas.
 
 \section{The button, the light and the lever}
 \prog{wave}
-\crop{630bp 305bp 290bp 360bp}{0.45\linewidth}{wave}{The light is green and the yellow lever is moving.}
+\crop{630bp 266bp 290bp 399bp}{0.45\linewidth}{wave}{The light is green and the yellow lever is moving.}
 
 \begin{itemize}
   \item \code{wait_button()} waits until somebody presses the XRP button and lets go. In the
-    simulator, click \key{XRP button} at the top of the window.
+    simulator, click \key{XRP button} above the world.
   \item \code{led(True)} turns the light on and \code{led(False)} turns it off.
   \item \code{servo(2, 120)} moves the lever to 120 degrees. The 2 is because the lever is plugged into
     servo number 2. A \word{servo} is a motor that moves to an angle and stays there.
@@ -42,14 +42,15 @@ Breaking a big job into small jobs with good names is the best trick in programm
 
 \section{Start without a computer}
 You can make your real robot run a program \emph{every time it is switched on}. Connect to it, then
-press \key{Run at power-on}. When you switch the robot on:
+choose \textbf{Run at power-on} in the \textbf{Robot} menu. When you switch the robot on:
 \begin{enumerate}
   \item Put it down on the floor straight away.
   \item After about 3 seconds its light blinks for 3 seconds. It is warning you that it will move.
   \item Keep it still. The light goes out, and your program starts about a second later.
 \end{enumerate}
 
-To cancel it, press the button while the light blinks. \key{Remove start-up} turns it off for good.
+To cancel it, press the button while the light blinks. \textbf{Remove start-up}, in
+the same menu, turns it off for good.
 
 \begin{careful}
 A robot that starts by itself can surprise people. Put \code{wait_button()} on the first line

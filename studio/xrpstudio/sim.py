@@ -294,6 +294,7 @@ class Simulation:
         self._run: Generator[int, None, None] | None = None
         self._owed = 0              # ms until the program continues
         self.program_ms = 0         # how long the program has run
+        self._line_began = 0        # robot time
 
     @property
     def running(self) -> bool:
@@ -303,12 +304,19 @@ class Simulation:
     def line(self) -> int | None:
         return self.vm.line if self.vm and self.running else None
 
+    @property
+    def line_ms(self) -> int:
+        """How long the program has been on its line, in robot time."""
+        return self.robot.ms - self._line_began
+
     def start(self, prog: Program) -> None:
         self.robot.reset()
         self.vm = VM(prog, self.robot)
+        self.vm.trace = True
         self._run = self.vm.run()
         self._owed = 0
         self.program_ms = 0
+        self._line_began = 0
 
     def stop(self) -> None:
         if self._run is not None:
@@ -316,12 +324,21 @@ class Simulation:
             self._run = None
         self.robot.stop()
 
-    def advance(self, ms: int) -> None:
-        """Let robot time pass.  Raises VMError if the program fails."""
-        for _ in range(0, ms, STEP_MS):
+    def advance(self, ms: int, by_line: bool = False) -> int:
+        """Let robot time pass.  Raises VMError if the program fails.
+
+        With by_line, stop early when the program is about to start a line.  Returns
+        how much time passed: less than ms only if it stopped early.
+        """
+        for passed in range(0, ms, STEP_MS):
             try:
                 while self._run is not None and self._owed <= 0:
                     self._owed += next(self._run)
+                    if self.vm is not None and self.vm.new_line:
+                        self.vm.new_line = False
+                        self._line_began = self.robot.ms
+                        if by_line:
+                            return passed
             except StopIteration:
                 self.stop()
             except Exception:
@@ -331,3 +348,4 @@ class Simulation:
             if self._run is not None:
                 self.program_ms += STEP_MS
             self.robot.step()
+        return ms

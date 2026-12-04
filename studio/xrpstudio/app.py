@@ -32,8 +32,13 @@ from .vm import VMError
 from .world import load_all
 
 EXAMPLES = Path(__file__).parent / "examples"
+ICON = Path(__file__).parent / "icon.png"
 FRAME_MS = 25
-SPEEDS = {"Slow": 0.5, "Normal": 1.0, "2x": 2.0, "5x": 5.0}
+SPEED_END = 10                  # the speed slider goes from -this to this; 0 is normal
+SPEED_SNAP = 0.8                # closer to the middle than this is the middle
+SHORT_HOLD_MS, LONG_HOLD_MS = 50, 1000
+TOP_SPEED = 5
+SHOW_LINE_MS = 150              # at normal speed, show only lines that last this long
 MAX_OUTPUT_LINES = 1000
 SLIP = 0.3
 
@@ -46,6 +51,19 @@ TOKEN = re.compile(
     r"|(?P<word>\b[A-Za-z_]\w*\b)")
 COLORS = {"comment": "#6a737d", "string": "#0a6b3d", "number": "#9a4a00",
           "keyword": "#a0278f", "robot": "#0b57b0"}
+
+
+def hold_ms(speed: float) -> float:
+    """How long to hold each line, for a place on the speed slider."""
+    if speed >= 0:
+        return 0.0
+    part = (-speed - 1) / (SPEED_END - 1)
+    return float(SHORT_HOLD_MS * (LONG_HOLD_MS / SHORT_HOLD_MS) ** part)
+
+
+def time_factor(speed: float) -> float:
+    """How fast robot time passes, for a place on the speed slider."""
+    return float(TOP_SPEED ** (max(0.0, speed) / SPEED_END))
 
 
 class Editor(ttk.Frame):
@@ -251,6 +269,8 @@ class View(tk.Canvas):
 class App:
     def __init__(self, root):
         self.root = root
+        self.icon = tk.PhotoImage(master=root, file=ICON)
+        root.iconphoto(True, self.icon)     # for the windows it opens too
         self.path: Path | None = None
         self.dirty = False
         problems: list[str] = []
@@ -258,6 +278,8 @@ class App:
         self.sim = Simulation(next(iter(self.worlds.values())))
         self.last: float | None = None
         self.behind = 0.0
+        self.held = 0.0                 # ms more to hold the line the program is on
+        self.shown_line: int | None = None
         self.robot: RobotLink | None = None     # while connected
         self.robot_running = False
         self.busy = False               # a worker thread is talking to the robot
@@ -270,7 +292,7 @@ class App:
         self.big = fixed.copy()         # Tk drops a font nobody holds
         self.big.configure(size=20, weight="bold")
         self._menu()
-        self._toolbar()
+        self._robot_bar()
 
         # Before the panes, so that they give up space in a short window, not this.
         self.status = ttk.Label(root, anchor="w", padding=(8, 3))
@@ -282,8 +304,11 @@ class App:
         panes.add(self.editor, weight=1)
         right = ttk.PanedWindow(panes, orient="vertical")
         panes.add(right, weight=2)
-        self.view = View(right)
-        right.add(self.view, weight=3)
+        simulator = ttk.Frame(right)
+        self._simulator_bar(simulator)
+        self.view = View(simulator)
+        self.view.pack(fill="both", expand=True)
+        right.add(simulator, weight=3)
         box = ttk.Frame(right)
         self.output = tk.Text(box, height=8, font=fixed, state="disabled", wrap="word",
                               background="#1f2328", foreground="#e6edf3",
@@ -335,55 +360,79 @@ class App:
             label = p.stem.split("_", 1)[1].replace("_", " ").capitalize()
             ex.add_command(label=label, command=partial(self.example, p))
         bar.add_cascade(label="Examples", menu=ex)
+        r = self.robot_menu = tk.Menu(bar, tearoff=False)
+        r.add_command(label="Send", command=self.send)
+        r.add_separator()
+        r.add_command(label="Run at power-on", command=lambda: self.send(start_up=True))
+        r.add_command(label="Remove start-up", command=self.remove_start_up)
+        r.add_separator()
+        r.add_command(label="WiFi...", command=self.wifi)
+        bar.add_cascade(label="Robot", menu=r)
         h = tk.Menu(bar, tearoff=False)
         h.add_command(label="Robot functions", command=self.help)
         bar.add_cascade(label="Help", menu=h)
         self.root.configure(menu=bar)
 
-    def _toolbar(self):
+    def _robot_bar(self):
         t = ttk.Frame(self.root, padding=6)
         t.pack(fill="x")
-        self.run_button = ttk.Button(t, text="Run (F5)", command=self.run)
-        self.stop_button = ttk.Button(t, text="Stop (Esc)", command=self.stop)
-        self.xrp_button = ttk.Button(t, text="XRP button")
-        self.xrp_button.bind("<ButtonPress-1>", lambda e: self._press(True))
-        self.xrp_button.bind("<ButtonRelease-1>", lambda e: self._press(False))
-        self.world = tk.StringVar(value=next(iter(self.worlds)))
-        self.speed = tk.StringVar(value="Normal")
-        self.slip = tk.BooleanVar(value=False)
-        worlds = ttk.Combobox(t, textvariable=self.world, state="readonly", width=14,
-                              values=list(self.worlds))
-        worlds.bind("<<ComboboxSelected>>", lambda e: self.reset())
-        speeds = ttk.Combobox(t, textvariable=self.speed, state="readonly", width=8,
-                              values=list(SPEEDS))
-        for w in (self.run_button, self.stop_button,
-                  ttk.Button(t, text="Reset", command=self.reset),
-                  self.xrp_button,
-                  ttk.Label(t, text="   World"), worlds,
-                  ttk.Label(t, text="   Speed"), speeds,
-                  ttk.Checkbutton(t, text="Slippery floor", variable=self.slip,
-                                  command=self._set_slip)):
-            w.pack(side="left", padx=3)
-
-        t = ttk.Frame(self.root, padding=(6, 0, 6, 6))
-        t.pack(fill="x")
         self.connect_button = ttk.Button(t, text="Connect", command=self.connect)
-        self.send_button = ttk.Button(t, text="Send", command=self.send)
         self.robot_run_button = ttk.Button(t, text="Send and run",
                                            command=lambda: self.send(run=True))
         self.robot_stop_button = ttk.Button(t, text="Stop robot",
                                             command=self.stop_robot)
-        self.start_up_button = ttk.Button(t, text="Run at power-on",
-                                          command=lambda: self.send(start_up=True))
-        self.no_start_up_button = ttk.Button(t, text="Remove start-up",
-                                             command=self.remove_start_up)
-        self.wifi_button = ttk.Button(t, text="WiFi...", command=self.wifi)
         self.robot_label = ttk.Label(t)
         for w in (ttk.Label(t, text="Real robot"), self.connect_button,
-                  self.send_button, self.robot_run_button, self.robot_stop_button,
-                  self.start_up_button, self.no_start_up_button,
-                  self.wifi_button, self.robot_label):
+                  self.robot_run_button, self.robot_stop_button, self.robot_label):
             w.pack(side="left", padx=3)
+
+    def _simulator_bar(self, parent):
+        """The simulator's controls, which sit above its world."""
+        rows = [ttk.Frame(parent, padding=(6, 3)) for _ in range(3)]
+        for row in rows:
+            row.pack(fill="x")
+        t = rows[0]
+        self.run_button = ttk.Button(t, text="Run (F5)", command=self.run)
+        self.stop_button = ttk.Button(t, text="Stop (Esc)", command=self.stop)
+        for b in (self.run_button, self.stop_button,
+                  ttk.Button(t, text="Reset", command=self.reset)):
+            b.pack(side="left", padx=3)
+
+        t = rows[1]
+        self.speed = tk.DoubleVar(value=0)
+        self.speed_scale = ttk.Scale(t, from_=-SPEED_END, to=SPEED_END, length=220,
+                                     variable=self.speed, command=self._speed_moved)
+        self.speed_scale.bind("<Double-Button-1>", self._speed_normal)
+        for w in (ttk.Label(t, text="Speed"), ttk.Label(t, text="Slow"),
+                  self.speed_scale, ttk.Label(t, text="Fast")):
+            w.pack(side="left", padx=3)
+
+        t = rows[2]
+        self.world = tk.StringVar(value=next(iter(self.worlds)))
+        self.slip = tk.BooleanVar(value=False)
+        worlds = ttk.Combobox(t, textvariable=self.world, state="readonly", width=12,
+                              values=list(self.worlds))
+        worlds.bind("<<ComboboxSelected>>", lambda e: self.reset())
+        self.xrp_button = ttk.Button(t, text="XRP button")
+        self.xrp_button.bind("<ButtonPress-1>", lambda e: self._press(True))
+        self.xrp_button.bind("<ButtonRelease-1>", lambda e: self._press(False))
+        controls: tuple[ttk.Widget, ...] = (
+            ttk.Label(t, text="World"), worlds,
+            ttk.Checkbutton(t, text="Slippery floor", variable=self.slip,
+                            command=self._set_slip),
+            self.xrp_button)
+        for c in controls:
+            c.pack(side="left", padx=3)
+
+    def _speed_moved(self, _value):
+        if abs(self.speed.get()) < SPEED_SNAP:
+            self.speed.set(0)
+
+    def _speed_normal(self, event):
+        if "slider" not in self.speed_scale.identify(event.x, event.y):
+            return None                 # two quick clicks beside it: move twice
+        self.speed.set(0)
+        return "break"
 
     def _edited(self):
         if not self.dirty:
@@ -497,11 +546,13 @@ class App:
         self.behind = 0.0
 
     def stop(self):
+        self.held = 0.0
         if self.sim.running:
             self.sim.stop()
             self.write("Stopped.", "note")
 
     def reset(self):
+        self.held = 0.0
         self.sim.stop()
         self.sim = Simulation(self.worlds[self.world.get()],
                               SLIP if self.slip.get() else 0.0, self.write)
@@ -534,20 +585,49 @@ class App:
         passed = min(0.1, now - (self.last or now))     # do not race after a pause
         self.last = now
         was_running = self.sim.running
-        self.behind += passed * 1000 * SPEEDS[self.speed.get()]
-        ms, self.behind = int(self.behind), self.behind % 1
+        speed = self.speed.get()
+        self.behind += passed * 1000 * time_factor(speed)
         try:
-            self.sim.advance(ms)
+            self._advance(hold_ms(speed))
         except VMError as e:
             self.show_error(e)
             was_running = False
         if was_running and not self.sim.running:
             self.write("Finished.", "note")
-        self.editor.mark("running", self.sim.line)
+        self._show_line(speed)
         self.view.draw_robot()
         self._show_status()
         busy = self.sim.running
         self.stop_button.state(["!disabled" if busy else "disabled"])
+
+    def _advance(self, hold):
+        """Use up the time we are behind, holding each new line for this many ms."""
+        self.held = min(self.held, hold)    # the slider may have moved
+        while True:
+            # The robot's time stands still while a line is held.
+            used = min(self.held, self.behind)
+            self.held -= used
+            self.behind -= used
+            ms = int(self.behind)
+            if self.held > 0 or ms == 0:
+                break
+            # Count it first: the program may fail.
+            self.behind -= ms
+            passed = self.sim.advance(ms, by_line=hold > 0)
+            if passed == ms:
+                break
+            self.behind += ms - passed
+            self.held = hold
+
+    def _show_line(self, speed):
+        """Highlight the program's line, unless it would only flicker."""
+        line = self.sim.line
+        if speed > 0 or (speed == 0 and self.sim.line_ms < SHOW_LINE_MS):
+            line = None
+        self.editor.mark("running", line)
+        if line and line != self.shown_line and speed < 0:
+            self.editor.text.see(f"{line}.0")
+        self.shown_line = line
 
     def _show_status(self):
         r = self.sim.robot
@@ -576,12 +656,14 @@ class App:
         on = self.robot is not None
         self.connect_button.configure(text="Disconnect" if on else "Connect")
         self.connect_button.state(["disabled" if self.busy else "!disabled"])
-        for b in (self.send_button, self.robot_run_button,
-                  self.start_up_button, self.no_start_up_button):
-            b.state(["!disabled" if on and not self.busy else "disabled"])
+        ready = on and not self.busy
+        self.robot_run_button.state(["!disabled" if ready else "disabled"])
+        for label in ("Send", "Run at power-on", "Remove start-up"):
+            self.robot_menu.entryconfigure(label, state="normal" if ready else "disabled")
         # Over WiFi, changing the WiFi would cut the connection.
         usb = self.robot is not None and not isinstance(self.robot.link, TcpLink)
-        self.wifi_button.state(["!disabled" if usb and not self.busy else "disabled"])
+        self.robot_menu.entryconfigure(
+            "WiFi...", state="normal" if usb and not self.busy else "disabled")
         self.robot_stop_button.state(["!disabled" if on else "disabled"])
 
     def in_background(self, text, work, then):
@@ -684,7 +766,7 @@ class App:
             self.write(f"Robot: stored {name} ({len(data)} bytes)", "note")
             if name == START_UP:
                 self.write("Robot: it will run each time the robot is switched on. "
-                           "Remove start-up undoes this.", "note")
+                           "Remove start-up in the Robot menu undoes this.", "note")
             if run:
                 self.running_source = source
             else:

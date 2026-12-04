@@ -83,8 +83,13 @@ class Window(unittest.TestCase):
         app = self.open()
         app.connect()
         self.wait_idle(app)
-        buttons = (app.connect_button, app.send_button, app.robot_run_button,
-                   app.start_up_button, app.no_start_up_button, app.wifi_button)
+
+        def off():
+            """Whether each button and menu entry is off."""
+            return [b.instate(["disabled"])
+                    for b in (app.connect_button, app.robot_run_button)] + [
+                app.robot_menu.entrycget(label, "state") == "disabled"
+                for label in ("Send", "Run at power-on", "Remove start-up", "WiFi...")]
 
         def press(label):
             win = next(w for w in self.root.winfo_children()
@@ -103,14 +108,62 @@ class Window(unittest.TestCase):
                 ("new password", lambda: press("New password")),
                 ("wifi off", lambda: press("Turn WiFi off"))):
             with self.subTest(what):
-                self.assertFalse(any(b.instate(["disabled"]) for b in buttons))
+                self.assertFalse(any(off()))
                 self.fake.go.clear()
                 action()
                 self.assertTrue(app.busy)
-                self.assertTrue(all(b.instate(["disabled"]) for b in buttons))
+                self.assertTrue(all(off()))
                 self.assertFalse(app.robot_stop_button.instate(["disabled"]))
                 self.fake.go.set()
                 self.wait_idle(app)
+
+    def play(self, app, source, speed, seconds):
+        """Run a program on a pretend clock. Returns the line shown in each frame."""
+        app.editor.set(source)
+        app.speed.set(speed)
+        seen = []
+        with mock.patch.object(studio, "time") as clock:
+            clock.monotonic.return_value = 1000.0
+            app.run()
+            for _ in range(round(seconds / 0.025)):
+                clock.monotonic.return_value += 0.025
+                app.tick()
+                at = app.editor.text.tag_ranges("running")
+                seen.append(int(str(at[0]).split(".", maxsplit=1)[0]) if at else None)
+        return seen
+
+    def test_slow_holds_each_line(self):
+        seen = self.play(self.open(), "x = 1\nx = 2\nx = 3\nwait(5)\n",
+                         -studio.SPEED_END, 3.5)
+        for line in (1, 2, 3):
+            self.assertAlmostEqual(seen.count(line), 40, delta=2)
+        self.assertEqual(seen, sorted(seen))
+
+    def test_moving_the_slider_ends_a_long_hold(self):
+        app = self.open()
+        self.play(app, "x = 1\nwait(5)\n", -studio.SPEED_END, 0.1)
+        self.assertGreater(app.held, 500)
+        app.last = None                 # back to the real clock
+        app.speed.set(0)
+        app.tick()
+        self.assertEqual(app.held, 0)
+
+    def test_normal_speed_shows_only_lines_that_last(self):
+        app = self.open()
+        self.assertEqual(
+            set(self.play(app, "x = 0\nwhile True:\n    x = x + 1\n    wait(0.01)\n",
+                          0, 1)), {None})
+        self.assertIn(1, self.play(app, "drive(30)\n", 0, 1))
+
+    def test_fast_shows_no_line(self):
+        self.assertEqual(set(self.play(self.open(), "drive(30)\n", 5, 0.5)), {None})
+
+    def test_the_slider_snaps_to_normal(self):
+        app = self.open()
+        app.speed_scale.set(0.5)
+        self.assertEqual(app.speed.get(), 0)
+        app.speed_scale.set(-3)
+        self.assertEqual(app.speed.get(), -3)
 
     def test_a_program_with_a_mistake_says_so(self):
         app = self.open()

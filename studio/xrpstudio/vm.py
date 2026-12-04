@@ -156,6 +156,11 @@ class VM:
         self.host = host
         self.pc = 0
         self.tick_ms: int = getattr(host, "tick_ms", 1)
+        # For the simulator only; vm/xvm.c has nothing like it.  With trace on, run()
+        # also yields 0 ms, with new_line set, just before it starts each source line.
+        # It changes nothing that the program does.
+        self.trace = False
+        self.new_line = False
 
     @property
     def line(self) -> int:
@@ -185,6 +190,9 @@ class VM:
             O[n] for n in ("NEG NOT JMP JZ JZK JNZK CALL RET SYS FORPREP FORNEXT "
                            "PSTR PNUM PFIX PNL").split())
         binop = _BIN
+        # Only these addresses start a line.  The hidden jumps and returns after an "if"
+        # that was skipped also have a line number, but of a line that did not run.
+        starts = dict(p.lines) if self.trace else {}
 
         while True:
             self.pc = pc
@@ -192,6 +200,13 @@ class VM:
             fmt_ = OPERANDS[op]
             args = fmt_.unpack_from(code, pc + 1)
             pc += 1 + fmt_.size
+
+            # A jump back to the top of a "while" has the line number of the top, which is
+            # about to be reported itself.
+            if self.pc in starts and not (
+                    op == JMP and starts.get(args[0]) == starts[self.pc]):
+                self.new_line = True
+                yield 0
 
             count += 1
             if count >= INSTR_PER_MS:

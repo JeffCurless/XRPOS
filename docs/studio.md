@@ -26,15 +26,30 @@ Tkinter is the `python3-tk` package. Using a real robot also needs pyserial
 ## Use it
 1. Write a program, or pick one from **Examples**.
 2. Press **Run** (F5). The robot goes back to its start and runs the program.
-   The line being run is highlighted.
 3. Press **Stop** (Esc) to end it early.
 
-The **XRP button** on the toolbar is the robot's button: hold the mouse down to
-hold it. **Slippery floor** makes the wheels slip when the robot spins, as they
+The simulator's controls are above its world. The **Speed** slider sets how fast the
+program runs. You can move it while the program is running:
+
+| Slider | What happens |
+|---|---|
+| Left of the middle | Each line is highlighted and held before it runs, for up to 1 second at the far left |
+| Middle | The speed of the real robot. Only lines that take a while, such as `drive()`, are highlighted |
+| Right of the middle | Up to 5 times faster, with no highlight |
+
+Double-click the slider's handle to go back to the middle. The robot and its clock stand
+still while a line is held, so a program does the same at every speed.
+
+The **XRP button** is the robot's button: hold the mouse down to hold it. At a slow
+speed, hold it until the program gets to the line that reads it. **Slippery floor** makes the wheels slip when the robot spins, as they
 did on textured tile. Turns with `turn()` use the gyro, so they still come out
 right.
 
 ## Run it on the robot
+The buttons for the real robot are at the top of the window. The **Robot** menu has the
+rest: **Send** (store the program without running it), **Run at power-on**,
+**Remove start-up** and **WiFi...**
+
 1. Plug in the USB cable and press **Connect**. Close `console.py` first: only
    one program can use the cable.
 2. Press **Send and run**. The program is stored on the robot, which then waits.
@@ -62,7 +77,7 @@ The robot makes its own WiFi network. It does not join the school's, and never k
 the school's password.
 
 Once for each robot:
-1. Connect with the USB cable and press **WiFi...**
+1. Connect with the USB cable and choose **Robot > WiFi...**
 2. Write the network name (such as `XRP-3F7A`) and the password on the robot.
 
 The network is now there whenever the robot is on. Each session:
@@ -81,7 +96,7 @@ The network is now there whenever the robot is on. Each session:
   goes away for a moment. Turn the computer's WiFi off and on, join the robot's network
   again and press **Connect**.
 - If a USB cable is plugged in, **Connect** uses that.
-- Anyone with the password can use the robot. **WiFi... > New password** changes it.
+- Anyone with the password can use the robot. **New password** in **Robot > WiFi...** changes it.
   **Turn WiFi off** turns it off until you turn it on again over USB.
 - Many robots in one room share the air. Each picks channel 1, 6 or 11. If one is slow,
   try another with `net channel <1-11>` in the shell.
@@ -89,7 +104,7 @@ The network is now there whenever the robot is on. Each session:
 The shell command is `net` (`net help`). The settings are in `net.txt` on the robot, as
 plain text.
 
-**Run at power-on** stores the program on the robot as `main`. From then on the
+**Robot > Run at power-on** stores the program on the robot as `main`. From then on the
 robot runs it by itself every time it is switched on or restarted, with or without
 a computer, as MicroPython does with `main.py`. A file named `main.py` sent with
 **Send** does the same.
@@ -105,7 +120,7 @@ a computer, as MicroPython does with `main.py`. A file named `main.py` sent with
   next power-on.
 - The app shows how it went when you next connect. In the shell, use `prog status`.
   Switching the robot off forgets it.
-- **Remove start-up** deletes it from the robot. So does `prog rm main`.
+- **Robot > Remove start-up** deletes it from the robot. So does `prog rm main`.
 - For a robot that waits to be told, put `wait_button()` on the first line.
 - Restarting or updating the robot on a desk starts the program too. Keep the
   battery off there, or cancel it.
@@ -149,6 +164,7 @@ cannot be used, Studio leaves it out and says why in the output pane when it sta
 | `model.py`, `sim.py`, `world.py` | The simulated robot and its floor |
 | `link.py` | The connection to the robot, by USB or WiFi |
 | `app.py` | The window |
+| `icon.svg` | The icon. `icon.png` and `icon.ico` are made from it |
 | `../vm/xvm.c` | The interpreter on the robot; must match `vm.py` exactly |
 | `../xrp/net.c` | The robot's WiFi network and the `net` shell command |
 | `../apps/prog.c` | The `prog` shell command and the robot functions |
@@ -170,6 +186,13 @@ checks the results. Nothing moves:
 ```bash
 python3 studio/robot_check.py          # over USB
 python3 studio/robot_check.py --wifi   # after joining the robot's network
+```
+
+After changing `icon.svg`, make the other two again with ImageMagick:
+```bash
+cd studio/xrpstudio
+convert -background none -density 384 icon.svg -resize 256x256 -strip PNG32:icon.png
+convert -background none -density 384 icon.svg -define icon:auto-resize=256,64,48,32,16 icon.ico
 ```
 
 To add a robot function, change `lang.py`, `sim.py`, `vm/xvm.[ch]` and

@@ -43,9 +43,9 @@ these parts:
 \begin{tikzpicture}[num/.style={circle,fill=red,text=white,font=\bfseries\small,inner sep=2pt,minimum size=15pt}]
   \node[anchor=south west,inner sep=0,draw=black!30] (i) {\includegraphics[width=\linewidth]{\pic{window}}};
   \begin{scope}[x={(i.south east)},y={(i.north west)}]
-    \forprint{\node[num] at (.21,.976) {1}; \node[num] at (.94,.920) {2}; \node[num,overlay] at (1.003,.865) {3};}
-     {\node[num] at (.17,.979) {1}; \node[num] at (.76,.932) {2}; \node[num] at (.82,.885) {3};}
-    \node[num] at (.25,.5) {4}; \node[num] at (.85,.6) {5}; \node[num] at (.75,.2) {6};
+    \forprint{\node[num] at (.25,.976) {1}; \node[num] at (.54,.918) {2}; \node[num] at (.88,.861) {3};}
+     {\node[num] at (.21,.976) {1}; \node[num] at (.44,.931) {2}; \node[num] at (.78,.882) {3};}
+    \node[num] at (.25,.5) {4}; \node[num] at (.85,.6) {5}; \node[num] at (.75,.12) {6};
     \node[num] at (.6,.016) {7};
   \end{scope}
 \end{tikzpicture}
@@ -54,9 +54,10 @@ these parts:
 
 \begin{enumerate}
   \item \textbf{Menus.} \textbf{File} opens and saves programs. \textbf{Examples} has programs to
-    look at. \textbf{Help} lists everything the robot can do.
-  \item \textbf{Simulator buttons.} These control the robot on the screen.
+    look at. \textbf{Robot} has more things to do with a real robot. \textbf{Help} lists everything the
+    robot can do.
   \item \textbf{Real robot buttons.} These are for a real robot. Leave them until chapter 6.
+  \item \textbf{Simulator controls.} These control the robot on the screen.
   \item \textbf{The editor.} You type your program here. The line numbers are added for you.
   \item \textbf{The world.} The simulated robot drives here. You are looking down from above.
   \item \textbf{The output.} Messages from your program appear here, and so do error messages.

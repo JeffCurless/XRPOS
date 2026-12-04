@@ -199,5 +199,60 @@ class Examples(unittest.TestCase):
         self.assertGreater(sim.robot.y, 125)
 
 
+class Lines(unittest.TestCase):
+    """Stopping at each line, as the window does at slow speed."""
+
+    def lines(self, source):
+        sim = Simulation(BIG_FLOOR)
+        sim.start(compile_source(source))
+        seen = []
+        while sim.running:
+            if sim.advance(100, by_line=True) < 100:
+                seen.append(sim.line)
+        return seen
+
+    def test_while(self):
+        self.assertEqual(self.lines("x = 0\nwhile x < 2:\n    x = x + 1\nled(1)\n"),
+                         [1, 2, 3, 2, 3, 2, 4])
+
+    def test_for(self):
+        self.assertEqual(self.lines("for i in range(2):\n    led(i)\nled(1)\n"),
+                         [1, 2, 1, 2, 1, 3])
+
+    def test_break(self):
+        self.assertEqual(self.lines(
+            "x = 0\nwhile True:\n    x = x + 1\n    if x == 2:\n        break\nled(1)\n"),
+            [1, 3, 4, 2, 3, 4, 5, 6])
+
+    def test_skipped_lines_are_not_shown(self):
+        self.assertEqual(self.lines(
+            "x = 1\nif x == 1:\n    if x == 2:\n        led(1)\nelse:\n    led(0)\nx = 3\n"),
+            [1, 2, 3, 7])
+
+    def test_function(self):
+        seen = self.lines("def f(a):\n    if a == 2:\n        led(1)\n\nf(1)\nled(0)\n")
+        self.assertEqual(seen, [5, 2, 6])
+
+    def test_wait_0_is_not_a_line(self):
+        self.assertEqual(self.lines("wait(0)\nwait(0)\n"), [1, 2])
+
+    def test_stopping_changes_nothing(self):
+        for name, world in (("3_line_follow.py", "Line course"), ("5_maze.py", "Maze"),
+                            ("2_avoid.py", "Obstacles")):
+            with self.subTest(name):
+                prog = compile_source((EXAMPLES / name).read_text())
+                results = []
+                for by_line in (False, True):
+                    out: list[str] = []
+                    sim = Simulation(WORLDS[world], 0.3, out.append)
+                    sim.start(prog)
+                    left = 15000
+                    while left:
+                        left -= sim.advance(left, by_line)
+                    r = sim.robot
+                    results.append((r.x, r.y, r.angle, r.ms, sim.program_ms, out))
+                self.assertEqual(results[0], results[1])
+
+
 if __name__ == "__main__":
     unittest.main()
