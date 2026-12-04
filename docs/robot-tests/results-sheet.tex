@@ -1,0 +1,64 @@
+% One-page sheet for comparing robots:  xelatex results-sheet.tex
+% Copyright (c) 2026 Jeff Curless. MIT License with Commons Clause: see LICENSE.
+\documentclass[10pt]{article}
+\usepackage[letterpaper,landscape,margin=.45in]{geometry}
+\usepackage{fontspec,xcolor,array,multirow,enumitem,multicol,colortbl}
+\setmainfont{Lato}
+\definecolor{navy}{HTML}{1B3D66}
+\definecolor{pale}{HTML}{EEF2F8}
+\pagestyle{empty}\setlength{\parindent}{0pt}
+\setlist[enumerate]{leftmargin=*,itemsep=1pt,topsep=1pt,parsep=0pt}
+\newcommand{\hd}[1]{{\color{navy}\bfseries #1}\par}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}m{#1}}
+\newcommand{\robot}{%
+  \multirow{3}{1.45in}{Name: XRP-\\[9pt]Battery:\hfill V~~} & 1 &&&&&&&& \multirow{3}{*}{\large\color{gray}/ 12} && \\[.225in] \cline{2-9}
+  & 2 &&&&&&&&&& \\[.225in] \cline{2-9}
+  & 3 &&&&&&&&&& \\[.225in] \hline}
+\begin{document}
+{\LARGE\bfseries\color{navy} XRP robot comparison}\hfill
+Date: \rule{1in}{.4pt}\quad Floor: \rule{1.9in}{.4pt}\quad XRPOS: \rule{.6in}{.4pt}
+
+\vspace{5pt}
+\small
+\raggedcolumns
+\begin{multicols}{3}\raggedright
+\hd{Once for each robot}
+\begin{enumerate}
+  \item Copy off any programs you want to keep. Flashing replaces the robot's software.
+  \item Hold BOOTSEL, plug in USB, and copy \texttt{xrpos-picow-0.4.8.uf2} to the drive that appears.
+  \item In Studio: \textbf{Connect}, then \textbf{WiFi...} Label the robot with its name and password.
+  \item Fresh batteries. Unplug USB, join the robot's WiFi, \textbf{Connect}.
+\end{enumerate}
+\columnbreak
+\hd{Drive and square: robot\_tests.py}
+\begin{enumerate}
+  \item Mark the front edge of both wheels. Use the same marks for every robot.
+  \item \textbf{Send and run}, then press the robot's button to start. Keep it still until Studio says Ready.
+  \item Press once for each run, hands off: 3 drives, then 3 squares. Measure, then put it back on the marks.
+  \item Copy yaw from Studio. To stop: hold the button for a second.
+\end{enumerate}
+\columnbreak
+\hd{Turns: turncal}
+\begin{enumerate}
+  \item Close Studio and plug in USB. Run \texttt{python3 picoOS/tools/console.py}, and type \texttt{run xrptest turncal}.
+  \item Unplug. Clear floor, press the button, hands off.
+  \item After ten quick blinks, plug in again. Do not switch off.
+  \item Open the console again: \texttt{run xrptest turnlog}. Copy the usable turns and the two track means.
+\end{enumerate}
+\end{multicols}
+\vspace{-2pt}
+\renewcommand{\arraystretch}{1.05}\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|m{1.45in}|C{.3in}|C{.75in}|C{.8in}|C{.6in}|C{.8in}|C{.8in}|C{.8in}|C{.6in}|C{.6in}|C{.62in}|C{.62in}|}
+\hline
+\rowcolor{pale} & & \multicolumn{3}{c|}{\bfseries Drive 100 cm} & \multicolumn{4}{c|}{\bfseries Square: end compared with the marks} & \multicolumn{3}{c|}{\bfseries turncal} \\
+\rowcolor{pale} \bfseries Robot & \bfseries Run & distance cm & sideways cm, L or R & yaw & left wheel cm, + ahead & right wheel cm, + ahead & sideways cm, L or R & yaw & usable turns & track at 0.5 & track at 0.3 \\ \hline
+\color{gray}XRP-1D68, at home* & \color{gray}1 & \color{gray}100 & \color{gray}1 L & \color{gray}1.5 & \color{gray}+8 & \color{gray}+9 & \color{gray}0.5 R & \color{gray}363.9 & \color{gray}12 / 12 & \color{gray}16.27 & \color{gray}16.10 \\ \hline
+\robot \robot \robot \robot
+\end{tabular}
+
+\vspace{2pt}{\footnotesize\color{gray}* One run of each, on 2026-12-03. The drive was on XRPOS 0.4.5, the rest on 0.4.8.}
+
+\vspace{5pt}
+\textbf{Servo swap (robot: XRP-\rule{.5in}{.4pt}):} does the new servo hold still at 110° and 150°?~~ yes / no \hfill
+\textbf{Notes:} \rule{4.4in}{.4pt}
+\end{document}
