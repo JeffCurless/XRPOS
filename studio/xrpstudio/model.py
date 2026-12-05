@@ -19,19 +19,19 @@ that only affect how the simulation looks.
 
 import math
 
-# --- From xrp/xrp_board.h ---------------------------------------------------
+# --- From src/xrp/xrp_board.h --------------------------------------------------
 WHEEL_DIAMETER_CM = 6.0
 TRACK_WIDTH_CM = 15.5
 SERVO_MAX_DEG = 200.0
 
-# --- From xrp/encoded_motor.c (measured on the robot at 6.1 V) --------------
+# --- From src/xrp/encoded_motor.c (measured on the robot at 6.1 V) -------------
 KS = 0.05                   # effort needed to start turning
 KV = 0.0037                 # effort per wheel RPM
 SPEED_KP, SPEED_KI, SPEED_KD = 0.003, 0.01, 0.0
 SPEED_MAX_I = 30.0
 SPEED_ALPHA = 0.3
 
-# --- From xrp/drivetrain.c --------------------------------------------------
+# --- From src/xrp/drivetrain.c -------------------------------------------------
 STRAIGHT_KP, STRAIGHT_KI, STRAIGHT_KD = 0.10, 0.04, 0.04
 STRAIGHT_MAX_I = 10.0
 STRAIGHT_TOL_CM = 0.25
@@ -41,7 +41,7 @@ TURN_KP, TURN_KI, TURN_KD = 0.015, 0.0, 0.0015
 TURN_TOL_DEG = 1.5
 TURN_MIN_OUT = 0.30
 
-# --- From xrp/control.h and xrp/rangefinder.h -------------------------------
+# --- From src/xrp/control.h and src/xrp/rangefinder.h --------------------------
 CONTROL_MS = 10
 RANGE_MIN_INTERVAL_MS = 60
 
@@ -67,7 +67,7 @@ WHEEL_CIRC_CM = math.pi * WHEEL_DIAMETER_CM
 
 
 class PID:
-    """Same calculation as xrp/pid.c."""
+    """Same calculation as src/xrp/pid.c."""
 
     def __init__(self, kp: float, ki: float, kd: float, max_output: float = 1.0,
                  min_output: float = 0.0, max_integral: float = 1.0e9,

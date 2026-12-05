@@ -48,33 +48,34 @@ set(PICOOS_LED_SHELL      OFF)
 set(PICOOS_INCLUDE_DEMO_APPS OFF)
 
 # Absolute paths are required — picoOS/src resolves relative paths against
-# its own source directory.
+# its own source directory.  Everything that runs on the XRP lives in src/.
+set(XRP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 set(XRP_LIB_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/xrp/xrp_board.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/xrp/motor.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/xrp/encoder.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/xrp/encoded_motor.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/xrp/pid.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/xrp/drivetrain.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/xrp/rangefinder.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/xrp/reflectance.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/xrp/servo.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/xrp/imu.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/xrp/control.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/xrp/net.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/xrp/xrp_shell.c
+    ${XRP_SRC}/xrp/xrp_board.c
+    ${XRP_SRC}/xrp/motor.c
+    ${XRP_SRC}/xrp/encoder.c
+    ${XRP_SRC}/xrp/encoded_motor.c
+    ${XRP_SRC}/xrp/pid.c
+    ${XRP_SRC}/xrp/drivetrain.c
+    ${XRP_SRC}/xrp/rangefinder.c
+    ${XRP_SRC}/xrp/reflectance.c
+    ${XRP_SRC}/xrp/servo.c
+    ${XRP_SRC}/xrp/imu.c
+    ${XRP_SRC}/xrp/control.c
+    ${XRP_SRC}/xrp/net.c
+    ${XRP_SRC}/xrp/xrp_shell.c
 )
 set(XRP_APP_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/apps/app_table.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/apps/xrptest.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/apps/demos.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/apps/prog.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/vm/xvm.c
+    ${XRP_SRC}/apps/app_table.c
+    ${XRP_SRC}/apps/xrptest.c
+    ${XRP_SRC}/apps/demos.c
+    ${XRP_SRC}/apps/prog.c
+    ${XRP_SRC}/vm/xvm.c
 )
 set(PICOOS_APP_SOURCES ${XRP_LIB_SOURCES} ${XRP_APP_SOURCES})
 set(PICOOS_APP_INCLUDE_DIRS
-    ${CMAKE_CURRENT_SOURCE_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/apps
+    ${XRP_SRC}
+    ${XRP_SRC}/apps
 )
 
 # XRPOS version — read from VERSION at the repo root.
@@ -85,8 +86,8 @@ add_compile_definitions(XRPOS_VERSION="${XRPOS_VERSION}")
 add_subdirectory(picoOS/src)
 
 # ---------------------------------------------------------------------------
-# Hardware libraries the XRP drivers (xrp/) need on top of what picoOS links.
-# Only code under xrp/ touches the Pico SDK; apps/ use xrp/*.h + picoOS APIs.
+# Hardware libraries the XRP drivers (src/xrp/) need on top of what picoOS links.
+# Only code under src/xrp/ touches the Pico SDK; src/apps/ use xrp/*.h + picoOS APIs.
 # ---------------------------------------------------------------------------
 target_link_libraries(picoos
     hardware_pio
@@ -96,7 +97,7 @@ target_link_libraries(picoos
     hardware_gpio
     pico_rand
 )
-pico_generate_pio_header(picoos ${CMAKE_CURRENT_SOURCE_DIR}/xrp/quadrature.pio)
+pico_generate_pio_header(picoos ${XRP_SRC}/xrp/quadrature.pio)
 
 # Hold the XRPOS sources to the picoOS warning set (-Wall -Wextra ... -Werror).
 # TARGET_DIRECTORY picoos is required: the target lives in picoOS/src.

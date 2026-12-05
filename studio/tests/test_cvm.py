@@ -10,7 +10,7 @@
 # in a product or service whose value derives substantially from the software
 # without prior written permission from the copyright holder.
 
-"""The C interpreter (vm/xvm.c) must do exactly what the Python one does.
+"""The C interpreter (src/vm/xvm.c) must do exactly what the Python one does.
 
 Builds it with the PC's compiler and compares traces.  Skipped without gcc.
 """
@@ -32,6 +32,7 @@ from xrpstudio.vm import VM, VMError
 from .test_language import StudentMistakes
 
 ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "src"
 EXAMPLES = ROOT / "studio" / "xrpstudio" / "examples"
 MAX_MS = 3000
 FLAGS = ["-std=c11", "-O1", "-g", "-Wall", "-Wextra", "-Wshadow", "-Wdouble-promotion",
@@ -44,7 +45,7 @@ class Stopped(Exception):
 
 
 class FakeRobot:
-    """The same pretend robot as vm/test/xvm_run.c."""
+    """The same pretend robot as src/vm/test/xvm_run.c."""
 
     def __init__(self):
         self.trace, self.calls = [], 0
@@ -76,7 +77,7 @@ def python_trace(prog):
     return "\n".join(robot.trace)
 
 
-@unittest.skipUnless(shutil.which("gcc") and (ROOT / "vm" / "xvm.c").exists(),
+@unittest.skipUnless(shutil.which("gcc") and (SRC / "vm" / "xvm.c").exists(),
                      "needs gcc and the firmware source")
 class SameAsRobot(unittest.TestCase):
     tmp: Path
@@ -88,8 +89,8 @@ class SameAsRobot(unittest.TestCase):
         cls.addClassCleanup(tmp.cleanup)
         cls.tmp = Path(tmp.name)
         cls.exe = cls.tmp / "xvm_run"
-        subprocess.run(["gcc", *FLAGS, f"-I{ROOT}", str(ROOT / "vm/xvm.c"),
-                        str(ROOT / "vm/test/xvm_run.c"), "-lm", "-o", str(cls.exe)],
+        subprocess.run(["gcc", *FLAGS, f"-I{SRC}", str(SRC / "vm/xvm.c"),
+                        str(SRC / "vm/test/xvm_run.c"), "-lm", "-o", str(cls.exe)],
                        check=True)
 
     def c_traces(self, files):
@@ -208,7 +209,7 @@ class SameAsRobot(unittest.TestCase):
             self.c_traces(files[i:i + 1000])
 
     def test_program_built_into_the_firmware(self):
-        text = (ROOT / "apps" / "vmtest_prog.h").read_text()
+        text = (SRC / "apps" / "vmtest_prog.h").read_text()
         src = "\n".join(re.findall(r"^ \*     (.*)$", text, re.M))
         body = text[text.index("vmtest_prog[] = {"):]
         data = bytes(int(h, 16) for h in re.findall(r"0x([0-9A-F]{2}),", body))

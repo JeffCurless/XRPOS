@@ -12,7 +12,7 @@
 
 """The simulated robot: the host a VM talks to in place of the real one.
 
-The moves are the same control loops as xrp/drivetrain.c, run every 10 ms
+The moves are the same control loops as src/xrp/drivetrain.c, run every 10 ms
 against a simple model of the motors.  Nothing here uses the real clock: call
 Simulation.advance(ms) and that much robot time passes.
 """

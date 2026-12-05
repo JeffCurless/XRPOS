@@ -48,7 +48,7 @@ or `xrp_feed()` every iteration.
 
 If the firmware itself crashes (a bad pointer, a stack overflow), picoOS stops
 both cores, and the control thread with them. Before it prints the reason it
-calls `panic_hook()` in `xrp/motor.c`, which brakes all four motors. Servos keep
+calls `panic_hook()` in `src/xrp/motor.c`, which brakes all four motors. Servos keep
 their position. The robot then does nothing until it is reset or switched off
 and on.
 
@@ -70,8 +70,8 @@ void my_app(void *arg)
 efforts itself should end when `xrp_stop_count()` changes, as the demos do.
 
 To add the app:
-1. Add it to `apps/app_table.c`.
+1. Add it to `src/apps/app_table.c`.
 2. Add its source file to `XRP_APP_SOURCES` in `CMakeLists.txt`.
 3. Rebuild.
 
-Apps use only `xrp/*.h` plus picoOS APIs. Only `xrp/` talks to the Pico SDK.
+Apps use only `xrp/*.h` plus picoOS APIs. Only `src/xrp/` talks to the Pico SDK.

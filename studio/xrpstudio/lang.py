@@ -14,7 +14,7 @@
 
 This table is shared by the compiler, the Python VM and the help window.  The
 ids and limits are part of the pcode format: the C VM on the robot
-(vm/xvm.c) must agree, so never renumber them.
+(src/vm/xvm.c) must agree, so never renumber them.
 """
 
 import struct

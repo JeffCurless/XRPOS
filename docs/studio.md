@@ -165,9 +165,9 @@ cannot be used, Studio leaves it out and says why in the output pane when it sta
 | `link.py` | The connection to the robot, by USB or WiFi |
 | `app.py` | The window |
 | `icon.svg` | The icon. `icon.png` and `icon.ico` are made from it |
-| `../vm/xvm.c` | The interpreter on the robot; must match `vm.py` exactly |
-| `../xrp/net.c` | The robot's WiFi network and the `net` shell command |
-| `../apps/prog.c` | The `prog` shell command and the robot functions |
+| `../src/vm/xvm.c` | The interpreter on the robot; must match `vm.py` exactly |
+| `../src/xrp/net.c` | The robot's WiFi network and the `net` shell command |
+| `../src/apps/prog.c` | The `prog` shell command and the robot functions |
 
 Run the tests. With gcc installed, they also build the robot's interpreter on
 the PC and compare it with `vm.py`:
@@ -195,5 +195,5 @@ convert -background none -density 384 icon.svg -resize 256x256 -strip PNG32:icon
 convert -background none -density 384 icon.svg -define icon:auto-resize=256,64,48,32,16 icon.ico
 ```
 
-To add a robot function, change `lang.py`, `sim.py`, `vm/xvm.[ch]` and
-`apps/prog.c`. Never renumber existing ones: stored programs use the numbers.
+To add a robot function, change `lang.py`, `sim.py`, `src/vm/xvm.[ch]` and
+`src/apps/prog.c`. Never renumber existing ones: stored programs use the numbers.

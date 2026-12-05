@@ -50,7 +50,7 @@ The shell stays usable while tests run, so `stop` (all motors off) or
    RAM) and run `run xrptest turnlog`.
 
 If the turns are repeatable, it prints a suggested `XRP_TRACK_WIDTH_CM` for
-`xrp/xrp_board.h`. If not, the wheels are probably slipping: do not
+`src/xrp/xrp_board.h`. If not, the wheels are probably slipping: do not
 calibrate from that run. `missed` counts failed gyro reads; those turns are
 left out, because the gyro angle is too small. The result depends on the
 wheel diameter and the gyro scale being right, so check a straight drive
@@ -61,7 +61,7 @@ demos, `turncal` and student programs.
 
 ## Start-up program
 Check these after changing `prog_init()` or the start of `prog_thread()` in
-`apps/prog.c`. Use programs that only print, and `reboot` in the shell.
+`src/apps/prog.c`. Use programs that only print, and `reboot` in the shell.
 
 | `main.xpc` | After a reboot |
 |---|---|
@@ -73,7 +73,7 @@ Check these after changing `prog_init()` or the start of `prog_thread()` in
 | any, with the button pressed or `stop` typed during the countdown | does not run |
 
 ## WiFi
-Check these after changing `xrp/net.c`, `link.py`, or picoOS `wifi_ap.c`, `netcon.c` or
+Check these after changing `src/xrp/net.c`, `link.py`, or picoOS `wifi_ap.c`, `netcon.c` or
 `dhcpd.c`. The computer has to join the robot's network, so it loses its internet unless
 it is also wired.
 
@@ -83,6 +83,7 @@ it is also wired.
 | `python3 studio/robot_check.py --wifi` | all pass |
 | Connect from a second computer | it is told the robot is in use; the first is not disturbed |
 | Turn the computer's WiFi off while a program prints without stopping | the robot still answers over USB, and another computer can connect after about 15 s |
+| Run `docs/robot-tests/wifi_soak.py` from Studio over WiFi; disconnect and reconnect while it prints | last line `Done: 45 ok, 0 bad` |
 | `xrp status` after sending a program | worst loop period near 11 ms, or 45-60 ms once it has been saved |
 | `net on`, then `reboot` | the network comes back with the same password |
 
@@ -107,11 +108,11 @@ stop
 
 ## When a test fails
 - **motors/encoders** has the wrong sign: flip `XRP_MOTOR_*_FLIP` in
-  `xrp/xrp_board.h`.
+  `src/xrp/xrp_board.h`.
 - **motors** shows no motion: check that the power switch is on and the
   battery is above 4.3 V.
 - **speed** fails: copy the suggested `kS`/`kV` into `DEF_KS`/`DEF_KV`
-  in `xrp/encoded_motor.c`.
+  in `src/xrp/encoded_motor.c`.
 - **imu** shows WHO_AM_I 0x00: nothing answered at 0x6B. Check the
   address jumper (0x6A) in `XRP_IMU_ADDR`.
 - **range** gets no echo: run `xrp echo`. It shows the echo pin's idle level

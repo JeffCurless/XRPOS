@@ -12,7 +12,7 @@
 
 """The Python pcode VM, used by the simulator.
 
-It must behave exactly like the C VM on the robot (vm/xvm.c): same limits, same
+It must behave exactly like the C VM on the robot (src/vm/xvm.c): same limits, same
 32-bit arithmetic, same messages.  Change both together.
 
 run() is a generator.  It yields a number of milliseconds whenever time should
@@ -156,7 +156,7 @@ class VM:
         self.host = host
         self.pc = 0
         self.tick_ms: int = getattr(host, "tick_ms", 1)
-        # For the simulator only; vm/xvm.c has nothing like it.  With trace on, run()
+        # For the simulator only; src/vm/xvm.c has nothing like it.  With trace on, run()
         # also yields 0 ms, with new_line set, just before it starts each source line.
         # It changes nothing that the program does.
         self.trace = False

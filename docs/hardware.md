@@ -4,7 +4,7 @@ The XRP Beta controller is a SparkFun board with a **Raspberry Pi Pico W**
 (RP2040 + CYW43 WiFi) soldered on.  The later "XRP Controller" (RP2350)
 uses different pins: do not mix the two.
 
-All of these numbers live in one place in code: `xrp/xrp_board.h`.
+All of these numbers live in one place in code: `src/xrp/xrp_board.h`.
 
 | Function | GPIO | Notes |
 |---|---|---|

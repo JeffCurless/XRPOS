@@ -14,7 +14,7 @@
 
 SerialLink moves bytes over USB and TcpLink over the robot's own WiFi network.
 RobotLink speaks the `prog` and `net` shell commands on top of either.
-apps/prog.c and xrp/net.c describe the replies.
+src/apps/prog.c and src/xrp/net.c describe the replies.
 
 RobotLink's methods wait for the robot, so call them from a worker thread, not
 from the window's own thread.  What a running program does arrives in

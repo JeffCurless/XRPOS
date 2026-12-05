@@ -53,11 +53,12 @@ with it, from a first program to a maze. `docs/book/build` makes it again (needs
 
 ## Layout
 ```
-xrp/        hardware library ("XRPLib in C"); the only code that touches the Pico SDK
-apps/       app_table.c, xrptest.c (test bed), demos.c
+src/        everything that runs on the XRP:
+  xrp/      hardware library ("XRPLib in C"); the only code that touches the Pico SDK
+  apps/     app_table.c, xrptest.c (test bed), demos.c, prog.c
+  vm/       interpreter for student programs (portable C)
 docs/       hardware.md (pin map), api.md (XRPLib -> C), testing.md
 docs/book/  the student book: text, programs, screenshots and PDF
-vm/         interpreter for student programs (portable C)
 studio/     XRP Studio: editor, compiler and simulator (Python)
 picoOS/     kernel (submodule)
 ```

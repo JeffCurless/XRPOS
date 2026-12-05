@@ -18,7 +18,7 @@ from pathlib import Path
 
 from xrpstudio import model
 
-XRP = Path(__file__).resolve().parents[2] / "xrp"
+XRP = Path(__file__).resolve().parents[2] / "src" / "xrp"
 
 SAME = {
     "xrp_board.h": {"XRP_WHEEL_DIAMETER_CM": "WHEEL_DIAMETER_CM",
