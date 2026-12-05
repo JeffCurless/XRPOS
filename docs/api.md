@@ -46,6 +46,12 @@ thread stops every motor. A killed or hung app therefore cannot leave the
 robot driving. Loops that hold a speed should call `set_effort`/`set_speed`
 or `xrp_feed()` every iteration.
 
+If the firmware itself crashes (a bad pointer, a stack overflow), picoOS stops
+both cores, and the control thread with them. Before it prints the reason it
+calls `panic_hook()` in `xrp/motor.c`, which brakes all four motors. Servos keep
+their position. The robot then does nothing until it is reset or switched off
+and on.
+
 ## Writing an app
 ```c
 #include "xrp/xrp.h"

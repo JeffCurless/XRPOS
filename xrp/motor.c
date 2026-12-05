@@ -18,6 +18,7 @@
 
 #include "xrp/motor.h"
 #include "xrp/xrp_board.h"
+#include "kernel/panic.h"
 
 #include "hardware/clocks.h"
 #include "hardware/gpio.h"
@@ -78,4 +79,24 @@ void motor_coast(xrp_motor_t *m)
 {
     /* PHASE/ENABLE mode has no coast state (see motor.h). */
     motor_set_effort(m, 0.0f);
+}
+
+/* panic_hook — called by picoOS when the whole system stops after a crash,
+ * before it prints the reason (kernel/panic.h).  The PWM would keep the motors
+ * running, and the watchdog in control.c runs no more.
+ *
+ * Take the ENABLE pins away from the PWM and hold them low, which brakes.  This
+ * uses no xrp_motor_t, as memory may be damaged, and works before motor_init().
+ * Servos keep their position, as in xrp_stop_all(). */
+void panic_hook(void)
+{
+    static const uint8_t enable_pins[] = {
+        XRP_PIN_MOTOR_L_ENABLE, XRP_PIN_MOTOR_R_ENABLE,
+        XRP_PIN_MOTOR_3_ENABLE, XRP_PIN_MOTOR_4_ENABLE,
+    };
+    for (uint32_t i = 0u; i < sizeof(enable_pins); i++) {
+        gpio_put(enable_pins[i], 0);
+        gpio_set_dir(enable_pins[i], GPIO_OUT);
+        gpio_set_function(enable_pins[i], GPIO_FUNC_SIO);
+    }
 }
