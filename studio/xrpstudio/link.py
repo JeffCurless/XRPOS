@@ -342,8 +342,10 @@ class RobotLink:
             time.sleep(0.1)
         raise LinkError("The robot's program will not stop")
 
-    def info(self) -> "dict[str, str] | None":
-        """The robot's XRPOS and picoOS versions, board and chip.
+    def info(self) -> "dict | None":
+        """The robot's XRPOS and picoOS versions, board and chip, and from
+        0.4.18 on its battery: "battery" in volts, and "motor_power" True when
+        the power switch is on and the battery can drive the motors and servos.
 
         None if its XRPOS is older than 0.4.17, which cannot say.
         """
@@ -354,9 +356,18 @@ class RobotLink:
                 return None
             raise
         parts = answer.split("|")
-        if len(parts) != 4:
+        if len(parts) not in (4, 6):        # 0.4.17 has no battery
             raise LinkError("The robot's answer was damaged. Try again")
-        return dict(zip(("xrpos", "picoos", "board", "chip"), parts))
+        info: dict = dict(zip(("xrpos", "picoos", "board", "chip"), parts))
+        if len(parts) == 6:
+            try:
+                info["battery"] = float(parts[4])
+            except ValueError:
+                raise LinkError("The robot's answer was damaged. Try again") from None
+            if parts[5] not in ("on", "off"):
+                raise LinkError("The robot's answer was damaged. Try again")
+            info["motor_power"] = parts[5] == "on"
+        return info
 
     def list(self) -> "list[tuple[str, int]]":
         """[(name, bytes)] of the programs on the robot."""

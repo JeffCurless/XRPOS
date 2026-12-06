@@ -103,7 +103,7 @@ xrp speed 20 2000
 xrp drive 30 | xrp turn 90 | xrp turn 90 0.5 enc
 net status                                   # the robot's WiFi network
 prog list | prog status | prog run <name>    # student programs, docs/studio.md
-prog info                                    # XRPOS and picoOS versions, board, chip
+prog info                                    # XRPOS and picoOS versions, board, chip, battery
 stop
 ```
 
