@@ -17,6 +17,22 @@ XRPOS provides an XRPLib-style C API for:
 
 It also includes an on-robot test bed (`xrptest`) that checks each part.
 
+## Supported hardware
+> **XRPOS runs only on the XRP Beta controller for now.**
+> The newer SparkFun XRP Controller (RP2350) is **not supported yet**.
+> The image is built for the RP2040 and uses the Beta's pins, which are
+> different, so it will not work on that board.
+>
+> Support for the SparkFun XRP Controller is planned, so that one XRPOS
+> runs on both boards.
+
+| Controller | Chip | Status |
+|---|---|---|
+| XRP Beta controller (SparkFun board with a Pico W) | RP2040 + CYW43 | Supported |
+| SparkFun XRP Controller | RP2350 | Not yet supported (planned) |
+
+`docs/hardware.md` lists the Beta's pins.
+
 ## Build
 Requirements: `gcc-arm-none-eabi`, `cmake` ≥ 3.18, and the Pico SDK at
 `~/workspace/pico-sdk` (or set `PICO_SDK_PATH`).
