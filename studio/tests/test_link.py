@@ -27,7 +27,8 @@ class FakeLink:
 
     name = "pretend"
 
-    def __init__(self, lose=(), corrupt=False, old_firmware=False, no_info=False):
+    def __init__(self, lose=(), corrupt=False, old_firmware=False, no_info=False,
+                 battery="7.21|on"):
         self.out: queue.Queue[bytes] = queue.Queue()
         self.files: dict[str, bytes] = {}
         self.seen: list[str] = []
@@ -35,6 +36,7 @@ class FakeLink:
         self.lose = set(lose)               # commands whose answer gets lost
         self.corrupt, self.old = corrupt, old_firmware
         self.no_info = no_info              # XRPOS before 0.4.17
+        self.battery = battery              # None: 0.4.17, which has no battery
         self.typed = b""
         self.busy = 0                       # stops needed before it is idle
         self.dead = False
@@ -100,8 +102,10 @@ class FakeLink:
             self.busy -= self.busy > 0
         elif cmd == "info":
             reply = ("@prog err unknown prog command" if self.no_info else
-                     reply + " 0.4.17|0.7.4|XRP Beta controller (Pico W)|"
-                             "RP2040, dual ARM Cortex-M0+ (133 MHz max)")
+                     reply + (" 0.4.17" if self.battery is None else " 0.4.18") +
+                     "|0.7.4|XRP Beta controller (Pico W)|"
+                     "RP2040, dual ARM Cortex-M0+ (133 MHz max)" +
+                     ("" if self.battery is None else "|" + self.battery))
         if line in self.lose:
             self.lose.discard(line)
             return
@@ -210,9 +214,18 @@ class Link(unittest.TestCase):
 
     def test_info(self):
         _, robot = self.connect()
-        self.assertEqual(robot.info(), {
-            "xrpos": "0.4.17", "picoos": "0.7.4", "board": "XRP Beta controller (Pico W)",
-            "chip": "RP2040, dual ARM Cortex-M0+ (133 MHz max)"})
+        chip = {"picoos": "0.7.4", "board": "XRP Beta controller (Pico W)",
+                "chip": "RP2040, dual ARM Cortex-M0+ (133 MHz max)"}
+        self.assertEqual(robot.info(), {"xrpos": "0.4.18", **chip,
+                                        "battery": 7.21, "motor_power": True})
+        _, robot = self.connect(battery="3.10|off")
+        info = robot.info()
+        self.assertEqual((info["battery"], info["motor_power"]), (3.1, False))
+        _, robot = self.connect(battery=None)
+        self.assertEqual(robot.info(), {"xrpos": "0.4.17", **chip})
+        _, robot = self.connect(battery="7.2")
+        with self.assertRaises(LinkError):
+            robot.info()
         _, robot = self.connect(no_info=True)
         self.assertIsNone(robot.info())
 

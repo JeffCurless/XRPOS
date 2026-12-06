@@ -793,7 +793,27 @@ class App:
             else:
                 self.robot_says(f"{name} is on the robot")
 
-        self.in_background(f"Sending {name}", work, sent)
+        if not run:
+            self.in_background(f"Sending {name}", work, sent)
+            return
+        # On USB power alone the program would run, but nothing would move.
+        status = self.robot_label.cget("text")
+
+        def checked(info):
+            if info and info.get("motor_power") is False:
+                self.robot_says(status)
+                if not messagebox.askokcancel(
+                        "Robot power is off",
+                        f"The robot's battery reads {info['battery']:.1f} V. Is its "
+                        "power switch off?\n\n"
+                        "The program can run, but the motors and servos will not "
+                        "move. Switch the robot on and press Send and run again, "
+                        "or press OK to run it anyway.",
+                        icon="warning", default="cancel", parent=self.root):
+                    return
+            self.in_background(f"Sending {name}", work, sent)
+
+        self.in_background("Checking the robot's power", robot.info, checked)
 
     def remove_start_up(self):
         robot = self.robot
@@ -951,6 +971,10 @@ class App:
             else:
                 rows += [("XRPOS", info["xrpos"]), ("picoOS", info["picoos"]),
                          ("Board", info["board"]), ("Chip", info["chip"])]
+                if "battery" in info:
+                    rows.append(("Battery", f"{info['battery']:.1f} V" + (
+                        "" if info["motor_power"] else
+                        "  (power switch off? The motors and servos will not move)")))
             win = tk.Toplevel(self.root, padx=20, pady=16)
             win.title("Robot info")
             win.transient(self.root)

@@ -117,6 +117,43 @@ class Window(unittest.TestCase):
                 self.fake.go.set()
                 self.wait_idle(app)
 
+    def test_run_warns_when_the_power_is_off(self):
+        app = self.open()
+        app.connect()
+        self.wait_idle(app)
+        app.editor.set('print("hi")\n')
+        ask = studio.messagebox.askokcancel
+
+        def sent():
+            return [line for line in self.fake.seen if line.startswith("prog put")]
+
+        ask.reset_mock()
+        app.send(run=True)              # power on: no question
+        self.wait_idle(app)
+        ask.assert_not_called()
+        self.assertEqual(len(sent()), 1)
+
+        self.fake.battery = "0.24|off"
+        for answer, puts in ((False, 1), (True, 2)):
+            with self.subTest(run_anyway=answer):
+                ask.reset_mock()
+                ask.return_value = answer
+                before = app.robot_label.cget("text")
+                app.send(run=True)
+                self.wait_idle(app)
+                ask.assert_called_once()
+                self.assertIn("0.2 V", ask.call_args.args[1])
+                self.assertEqual(len(sent()), puts)
+                if not answer:          # cancelled: the status is as it was
+                    self.assertEqual(app.robot_label.cget("text"), before)
+
+        self.fake.battery = None        # XRPOS 0.4.17 cannot say: just run
+        ask.reset_mock()
+        app.send(run=True)
+        self.wait_idle(app)
+        ask.assert_not_called()
+        self.assertEqual(len(sent()), 3)
+
     def toplevel(self, title):
         for w in self.root.winfo_children():
             if isinstance(w, tk.Toplevel) and w.title() == title:
@@ -136,9 +173,18 @@ class Window(unittest.TestCase):
         app.robot_info()
         self.wait_idle(app)
         shown = self.texts(self.toplevel("Robot info"))
-        for text in ("pretend", "0.4.17", "0.7.4", "XRP Beta controller (Pico W)"):
+        for text in ("pretend", "0.4.18", "0.7.4", "XRP Beta controller (Pico W)",
+                     "7.2 V"):
             self.assertIn(text, shown)
         self.assertEqual(app.robot_label.cget("text"), "Connected (pretend)")
+        self.toplevel("Robot info").destroy()
+
+        app.robot.link.battery = "3.10|off"
+        app.robot_info()
+        self.wait_idle(app)
+        shown = self.texts(self.toplevel("Robot info"))
+        self.assertTrue(any(t.startswith("3.1 V") and "power switch off" in t
+                            for t in shown), shown)
 
     def test_about(self):
         app = self.open()

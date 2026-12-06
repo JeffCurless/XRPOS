@@ -66,7 +66,8 @@ rest: **Send** (store the program without running it), **Run at power-on**,
 4. To stop it, press its button again, or **Stop robot** in the app.
 
 - The motors need the battery switched on. On USB power alone, the sensors work
-  but the wheels do not turn.
+  but the wheels do not turn. **Send and run** checks first: if the power is off,
+  it asks whether to run anyway (XRPOS 0.4.18 or later).
 - A program that calls `button()` uses the button itself, so hold the button for
   a second to stop it. The same goes for one waiting in `wait_button()`.
 - What the program prints, and any error, appears in the output pane.
@@ -80,9 +81,12 @@ files, such as `square.xpc`, named after your file and cut to 11 characters. In
 the shell, `prog list` shows them, `prog run square` runs one and `prog rm square`
 removes it. Only the compiled program is stored, so keep your `.py` file.
 
-**Help > Robot info...** asks the connected robot which XRPOS and picoOS it runs, and
-which board and chip it has. In the shell, `prog info` gives the same. XRPOS before
-0.4.17 cannot say. If the robot's XRPOS differs from the one this copy of Studio
+**Help > Robot info...** asks the connected robot which XRPOS and picoOS it runs,
+which board and chip it has, and its battery voltage. If the battery is too low to
+drive the motors, most often because the power switch is off, it says so: on USB
+power alone the robot runs programs, but its motors and servos do not move. In the
+shell, `prog info` gives the same. XRPOS before 0.4.17 cannot say, and 0.4.17 does
+not report the battery. If the robot's XRPOS differs from the one this copy of Studio
 came with, the window says so. **Help > About XRP Studio** shows Studio's version,
 which is the version of the XRPOS project it came with, and a link to the project.
 
