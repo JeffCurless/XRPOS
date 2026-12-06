@@ -21,6 +21,7 @@
  *   prog end <crc32>             check it and save it as <name>.xpc
  *   prog run <name> [now]        run it; waits for the XRP button unless `now`
  *   prog stop | status | list | rm <name>
+ *   prog info                    versions and board, for XRP Studio's Robot info
  *
  * A program stored as `main` also runs by itself, once, each time the robot is
  * switched on or rebooted.
@@ -28,6 +29,7 @@
  * XRP Studio reads the output, so every line it needs is easy to find:
  *   @prog ok ...  /  @prog err <why>      one of these ends every command
  *   @prog file <name> <bytes>             one per program, from `list`
+ *   @prog ok info <xrpos>|<picoos>|<board>|<chip>   from `info`
  *   @prog button | countdown | start | done | stopped | error <line> <why>
  *                                         what a running program is doing
  *   | <text>                              a line the program printed
@@ -472,6 +474,11 @@ static int cmd_prog(int argc, char **argv)
         shell_print("@prog ok status %s %s: %s\r\n", run ? "running" : "idle",
                     s_name[0] != '\0' ? s_name : "-", s_last);
         return 0;
+    } else if (strcmp(sub, "info") == 0) {
+        shell_print("@prog ok info %s|%u.%u.%u|%s|%s\r\n", XRPOS_VERSION,
+                    (unsigned)PICOOS_VERSION_MAJOR, (unsigned)PICOOS_VERSION_MINOR,
+                    (unsigned)PICOOS_VERSION_EDIT, XRP_BOARD_NAME, PICOOS_PLATFORM_STR);
+        return 0;
     } else if (strcmp(sub, "list") == 0) {
         s_listed = 0u;
         fs_list(list_one);
@@ -489,7 +496,7 @@ static int cmd_prog(int argc, char **argv)
         }
     } else {
         shell_println("prog run <name> [now]   run a program; 'now' skips the button");
-        shell_println("prog stop | status | list | rm <name>");
+        shell_println("prog stop | status | list | info | rm <name>");
         shell_println("prog put <name> <size> | data <offset> <hex> | end <crc32>   (XRP Studio)");
         err = "unknown prog command";
     }

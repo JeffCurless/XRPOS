@@ -29,6 +29,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* The controller this build is for.  `prog info` reports it to XRP Studio. */
+#define XRP_BOARD_NAME  "XRP Beta controller (Pico W)"
+
 /* ---- Motors: DRV8835 in PHASE/ENABLE mode ------------------------------- */
 /* PHASE = direction (plain GPIO), ENABLE = PWM speed.  ENABLE low = brake.   */
 #define XRP_PIN_MOTOR_L_PHASE     6u

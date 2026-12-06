@@ -117,6 +117,41 @@ class Window(unittest.TestCase):
                 self.fake.go.set()
                 self.wait_idle(app)
 
+    def toplevel(self, title):
+        for w in self.root.winfo_children():
+            if isinstance(w, tk.Toplevel) and w.title() == title:
+                return w
+        return self.fail(f"no window {title}")
+
+    def texts(self, win):
+        return [w.cget("text") for w in win.winfo_children() if isinstance(w, ttk.Label)]
+
+    def test_robot_info(self):
+        app = self.open()
+        state = lambda: app.help_menu.entrycget("Robot info...", "state")
+        self.assertEqual(state(), "disabled")
+        app.connect()
+        self.wait_idle(app)
+        self.assertEqual(state(), "normal")
+        app.robot_info()
+        self.wait_idle(app)
+        shown = self.texts(self.toplevel("Robot info"))
+        for text in ("pretend", "0.4.17", "0.7.4", "XRP Beta controller (Pico W)"):
+            self.assertIn(text, shown)
+        self.assertEqual(app.robot_label.cget("text"), "Connected (pretend)")
+
+    def test_about(self):
+        app = self.open()
+        with mock.patch.object(studio, "webbrowser") as browser:
+            app.about()
+            win = self.toplevel("About XRP Studio")
+            self.assertIn(f"XRP Studio {studio.studio_version()}", self.texts(win))
+            link = next(w for w in win.winfo_children()
+                        if isinstance(w, ttk.Label) and w.cget("text") == studio.REPO_URL)
+            link.event_generate("<Button-1>")
+            browser.open.assert_called_once_with(studio.REPO_URL)
+        self.assertRegex(studio.studio_version(), r"^\d+\.\d+\.\d+$")
+
     def play(self, app, source, speed, seconds):
         """Run a program on a pretend clock. Returns the line shown in each frame."""
         app.editor.set(source)

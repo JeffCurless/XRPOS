@@ -27,13 +27,14 @@ class FakeLink:
 
     name = "pretend"
 
-    def __init__(self, lose=(), corrupt=False, old_firmware=False):
+    def __init__(self, lose=(), corrupt=False, old_firmware=False, no_info=False):
         self.out: queue.Queue[bytes] = queue.Queue()
         self.files: dict[str, bytes] = {}
         self.seen: list[str] = []
         self.rx_name, self.rx_size, self.rx = "", 0, b""
         self.lose = set(lose)               # commands whose answer gets lost
         self.corrupt, self.old = corrupt, old_firmware
+        self.no_info = no_info              # XRPOS before 0.4.17
         self.typed = b""
         self.busy = 0                       # stops needed before it is idle
         self.dead = False
@@ -97,6 +98,10 @@ class FakeLink:
                      " idle -: nothing has run yet"
         elif cmd == "stop":
             self.busy -= self.busy > 0
+        elif cmd == "info":
+            reply = ("@prog err unknown prog command" if self.no_info else
+                     reply + " 0.4.17|0.7.4|XRP Beta controller (Pico W)|"
+                             "RP2040, dual ARM Cortex-M0+ (133 MHz max)")
         if line in self.lose:
             self.lose.discard(line)
             return
@@ -202,6 +207,14 @@ class Link(unittest.TestCase):
                            ("a_very_long_name", "a_very_long"), ("\u00e9\u00e9", "program"),
                            ("", "program"), ("1_square", "1_square")):
             self.assertEqual(program_name(stem), want)
+
+    def test_info(self):
+        _, robot = self.connect()
+        self.assertEqual(robot.info(), {
+            "xrpos": "0.4.17", "picoos": "0.7.4", "board": "XRP Beta controller (Pico W)",
+            "chip": "RP2040, dual ARM Cortex-M0+ (133 MHz max)"})
+        _, robot = self.connect(no_info=True)
+        self.assertIsNone(robot.info())
 
     def test_wifi_settings(self):
         fake, robot = self.connect()
