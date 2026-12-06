@@ -1,11 +1,11 @@
 \chapter{Meet the robot and XRP Studio}
 
 A robot does not think. It follows instructions, one at a time, exactly as they are written. A
-list of instructions is called a \word{program}. Writing programs is called \word{programming},
+list of instructions is called a \word{program}\index{program}. Writing programs is called \word{programming}\index{programming},
 and it is what you are about to do.
 
 \section{The robot}
-This is the XRP robot from above, as XRP Studio draws it.
+This is the XRP robot from above, as XRP Studio draws it.\index{robot, parts of}\index{wheels}\index{light}\index{lever}\index{distance sensor}\index{line sensors}
 
 \begin{diagram}
 \begin{tikzpicture}[scale=0.3,lab/.style={text=black,font=\small,align=left,text width=3.8cm},
@@ -25,18 +25,18 @@ This is the XRP robot from above, as XRP Studio draws it.
 \end{tikzpicture}
 \end{diagram}
 
-Two parts are hidden inside. The \word{gyro} feels when the robot turns, so it knows which way it
-is facing. The \word{encoders} count how far each wheel has rolled, so it knows how far it has
+Two parts are hidden inside. The \word{gyro}\index{gyro} feels when the robot turns, so it knows which way it
+is facing. The \word{encoders}\index{encoders} count how far each wheel has rolled, so it knows how far it has
 gone.
 
-The real robot also has a \textbf{button} on its circuit board. You will use it to start and stop
+The real robot also has a \textbf{button}\index{button on the robot} on its circuit board. You will use it to start and stop
 your programs.
 
-A \word{sensor} is a part that tells the robot something about the world. Your eyes and
+A \word{sensor}\index{sensors} is a part that tells the robot something about the world. Your eyes and
 ears are sensors too.
 
 \section{Start XRP Studio}
-Your teacher will show you how to open XRP Studio on your computer. You will see one window with
+Your teacher will show you how to open XRP Studio on your computer.\index{XRP Studio, window} You will see one window with
 these parts:
 
 \begin{figure}[H]\centering
@@ -53,31 +53,31 @@ these parts:
 \end{figure}
 
 \begin{enumerate}
-  \item \textbf{Menus.} \textbf{File} opens and saves programs. \textbf{Examples} has programs to
+  \item \textbf{Menus.}\index{menus}\index{File menu}\index{Examples menu}\index{Robot menu}\index{Help menu} \textbf{File} opens and saves programs. \textbf{Examples} has programs to
     look at. \textbf{Robot} has more things to do with a real robot. \textbf{Help} lists everything the
     robot can do.
   \item \textbf{Real robot buttons.} These are for a real robot. Leave them until chapter 6.
   \item \textbf{Simulator controls.} These control the robot on the screen.
-  \item \textbf{The editor.} You type your program here. The line numbers are added for you.
-  \item \textbf{The world.} The simulated robot drives here. You are looking down from above.
-  \item \textbf{The output.} Messages from your program appear here, and so do error messages.
-  \item \textbf{The status line.} It shows what the robot is doing and what its sensors see.
+  \item \textbf{The editor.}\index{editor} You type your program here. The line numbers are added for you.
+  \item \textbf{The world.}\index{world} The simulated robot drives here. You are looking down from above.
+  \item \textbf{The output.}\index{output} Messages from your program appear here, and so do error messages.
+  \item \textbf{The status line.}\index{status line} It shows what the robot is doing and what its sensors see.
 \end{enumerate}
 
-A \word{simulator} is a pretend version of something real. The simulated robot moves almost
+A \word{simulator}\index{simulator} is a pretend version of something real. The simulated robot moves almost
 like the real one, but it never falls off a table.
 
 \section{The size of the world}
-Look at the squares drawn on the floor. Each small square is \textbf{10 cm} wide. Every fifth line
+Look at the squares drawn on the floor.\index{world, size of} Each small square is \textbf{10 cm} wide. Every fifth line
 is a little darker, so the darker lines are 50 cm apart. The whole floor is 200 cm wide and
 150 cm high.
 
 \begin{trythis}
   \item Find the number after \textbf{distance} in the status line. What do you think the
     robot is measuring?
-  \item Change \textbf{World} to \textbf{Obstacles}, then \textbf{Line course}, then
+  \item Change \textbf{World} to \textbf{Obstacles}\index{World, choosing}, then \textbf{Line course}, then
     \textbf{Maze}. What changes? Go back to \textbf{Open floor} when you have finished.
-  \item Open \textbf{Help}, then \textbf{Robot functions}. Find something you would like
+  \item Open \textbf{Help}, then \textbf{Robot functions}.\index{robot functions, list of} Find something you would like
     your robot to do.
 \end{trythis}
 

@@ -1,13 +1,13 @@
 \chapter{Your first program}
 
-When XRP Studio opens, a short program is already in the editor:
+When XRP Studio opens, a short program is already in the editor:\index{first program}
 
 \prog{first}
 
 \section{Run it}
 \begin{enumerate}
   \item Guess what the robot will do.
-  \item Press \key{Run (F5)}, or the F5 key on your keyboard.
+  \item Press \key{Run (F5)}, or the F5 key on your keyboard.\index{Run (F5) button}
   \item Watch the robot and the program at the same time.
 \end{enumerate}
 
@@ -17,18 +17,18 @@ The robot drove forwards, then turned to its left. It left a blue line behind it
 has been. When the last instruction was done, the output said \code{Finished.}
 
 \section{What the lines mean}
-\textbf{Line 1} starts with \texttt{\#}. That makes it a \word{comment}: a note for people. The robot
+\textbf{Line 1} starts with \texttt{\#}. That makes it a \word{comment}\index{comment}: a note for people. The robot
 skips it. Comments help you remember what your program is for.
 
 \textbf{Line 2} is empty. The robot skips that too.
 
-\textbf{Line 3} is \code{drive(30)}. It tells the robot to drive forwards 30 cm.
+\textbf{Line 3} is \code{drive(30)}.\index{drive@\code{drive()}} It tells the robot to drive forwards 30 cm.
 
-\textbf{Line 4} is \code{turn(90)}. It tells the robot to turn left 90 degrees, which is a quarter
+\textbf{Line 4} is \code{turn(90)}.\index{turn@\code{turn()}} It tells the robot to turn left 90 degrees, which is a quarter
 of a full turn.
 
-\code{drive} and \code{turn} are \word{functions}. A function is something the robot knows how to
-do. The brackets \code{( )} after the name, which are also called
+\code{drive} and \code{turn} are \word{functions}.\index{functions} A function is something the robot knows how to
+do. The brackets \code{( )}\index{brackets} after the name, which are also called
 parentheses, hold the details: how \emph{far} to drive, or how \emph{much} to
 turn.
 
@@ -41,7 +41,7 @@ turn.
 \end{diagram}
 
 \section{Degrees}
-Turns are measured in \word{degrees}. All the way round is 360 degrees.
+Turns are measured in \word{degrees}.\index{degrees} All the way round is 360 degrees.
 
 \begin{diagram}
 \begin{tikzpicture}[scale=0.9,font=\small]
@@ -55,13 +55,13 @@ Turns are measured in \word{degrees}. All the way round is 360 degrees.
 \end{tikzpicture}
 \end{diagram}
 
-A \textbf{positive} number turns \textbf{left}. A \textbf{negative} number, with a minus sign,
+A \textbf{positive} number turns \textbf{left}.\index{turning left and right}\index{negative numbers} A \textbf{negative} number, with a minus sign,
 turns \textbf{right}.
 
-The minus sign works for driving too. \code{drive(-20)} goes \textbf{backwards} 20 cm.
+The minus sign works for driving too. \code{drive(-20)} goes \textbf{backwards} 20 cm.\index{backwards}
 
 \section{Order matters}
-The robot does line 3, \emph{finishes} it, and only then does line 4. Swap the two lines:
+The robot does line 3, \emph{finishes} it\index{order of instructions}, and only then does line 4. Swap the two lines:
 
 \begin{snippet}
 turn(90)
@@ -82,22 +82,22 @@ Robots are never perfect. In chapter 9 you will find out why, and do something a
 
 \section{Stop and Reset}
 \begin{itemize}
-  \item \key{Stop (Esc)} ends the program early.
-  \item \key{Reset} puts the robot back at its start and wipes away the blue line. \key{Run} does
+  \item \key{Stop (Esc)} ends the program early.\index{Stop (Esc) button}
+  \item \key{Reset} puts\index{Reset button} the robot back at its start and wipes away the blue line. \key{Run} does
     this for you every time.
-  \item The \textbf{Speed} slider makes the simulation faster or slower. It does not change what the
+  \item The \textbf{Speed} slider\index{Speed slider}\index{yellow line} makes the simulation faster or slower. It does not change what the
     robot does, only how long you wait. Towards \textbf{Slow}, the program stops for a moment at
     each line and shows it in yellow, which is good for finding mistakes. Towards \textbf{Fast},
     there is no yellow line. The middle is the speed of a real robot.
 \end{itemize}
 
 \section{Save your work}
-Choose \textbf{File}, then \textbf{Save as...}, and give your program a name such as
+Choose \textbf{File}, then \textbf{Save as...}\index{saving a program}\index{py@\code{.py} files}, and give your program a name such as
 \code{there_and_back}. Studio adds \code{.py} to the end. The name then appears at the top of
 the window.
 
 If there is a star (\code{*}) in front of the name, you have changes that are not saved yet. Press
-Ctrl+S to save them.
+Ctrl+S to save them.\index{Ctrl+S}
 
 \begin{trythis}
   \item Make the robot draw a capital \textbf{L}.

@@ -4,8 +4,8 @@ In chapter 5 your robot drove ten squares and finished about 23 cm from its star
 enough to find out why, and to fix it.
 
 \section{Measure the problem}
-Good engineers measure before they change anything. The gyro knows how far the robot has turned
-since the program started. \code{yaw()} gives you that number in degrees. (\emph{Yaw} is the word
+Good engineers measure before they change anything.\index{measuring}\index{gyro} The gyro knows how far the robot has turned
+since the program started. \code{yaw()} gives you that number in degrees.\index{yaw@\code{yaw()}} (\emph{Yaw} is the word
 sailors and pilots use for turning left and right.)
 
 \prog{measure}
@@ -23,7 +23,7 @@ Missing & 1.2 & 2.3 & 3.4 & 4.6 \\ \bottomrule
 \end{tabular}
 \end{center}
 
-Every turn stops about 1.2 degrees early. The robot thinks ``that is close enough'', and for one turn it is.
+Every turn stops about 1.2 degrees early.\index{errors that add up} The robot thinks ``that is close enough'', and for one turn it is.
 But the missing part grows with every corner. After 40 turns it is about 45 degrees.
 
 \section{The idea}
@@ -60,19 +60,19 @@ Both pictures show ten squares. On the right they are almost on top of each othe
 finishes about \textbf{1 cm} from its start instead of 23.
 
 \section{Feedback}
-What you just did has a name: \word{feedback}. The robot measures what really happened, and uses
+What you just did has a name: \word{feedback}.\index{feedback} The robot measures what really happened, and uses
 that to decide what to do next. Feedback is everywhere:
 \begin{itemize}
   \item A heater measures how warm the room is, and turns itself on or off.
   \item You look at the road while you ride a bicycle, and steer a little all the time.
-  \item \code{drive} and \code{turn} use feedback inside. They watch the encoders and the gyro to know
+  \item \code{drive} and \code{turn} use feedback inside.\index{encoders} They watch the encoders and the gyro to know
     when to stop.
 \end{itemize}
 
 Feedback does not make each turn perfect. It stops the small errors from \emph{adding up}.
 
 \begin{tip}
-The gyro is not perfect either. On a real robot its answer slowly wanders, and the wheels can slip
+The gyro is not perfect either.\index{gyro} On a real robot its answer slowly wanders, and the wheels can slip
 while driving straight. The gyro cannot see that the robot has slid sideways. So your real robot
 will still miss its start by a little.
 \end{tip}

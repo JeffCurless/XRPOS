@@ -16,13 +16,16 @@
 # Usage:
 #   docs/book/build               check the programs and make the letter-size PDF
 #   docs/book/build print [T]     make the 6 x 9 inch edition for perfect binding: the
-#                                 inside pages and the cover.  T is the thickness of one
-#                                 page (half a sheet) in inches, for the spine's width.
-#                                 Ask the printer; the default is 0.002347.
+#                                 inside pages on 8.5 x 11 inch paper and the wraparound
+#                                 cover on 11 x 17, each with crop marks and bleed marks.
+#                                 T is the thickness of one page (half a sheet) in inches,
+#                                 for the spine's width.  Ask the printer; the default is
+#                                 0.002347.
 #   docs/book/build screenshots   take the screenshots for both again, then make the
 #                                 letter-size PDF
 
 cd "$(dirname "$0")" || exit 1
+BOOK=$PWD
 OUT=../../builds/book
 NAME=xrp-student-book
 DEFS=
@@ -41,16 +44,34 @@ case "${1:-}" in
 esac
 mkdir -p "$OUT/chapters"
 
-# tex <job> <passes> <tex code>
+# tex <job> <passes> <tex code>: make $OUT/<job>.pdf
 tex() {
     for ((pass = 0; pass < $2; pass++)); do
         xelatex -interaction=nonstopmode -halt-on-error -output-directory="$OUT" \
                 -jobname="$1" "$3" > "$OUT/$1.txt" ||
             { tail -30 "$OUT/$1.txt"; echo "BOOK BUILD FAILED" >&2; exit 1; }
+        # the book's index: sort the entries for the next pass
+        if [ -f "$OUT/$1.idx" ]; then
+            (cd "$OUT" && makeindex -q -s "$BOOK/index.ist" "$1.idx") ||
+                { echo "BOOK INDEX FAILED" >&2; exit 1; }
+        fi
     done
     grep -E "undefined|Missing character|Overfull" "$OUT/$1.txt"
+}
+
+# keep <job>: copy $OUT/<job>.pdf here
+keep() {
     cp -f "$OUT/$1.pdf" . || exit 1
     echo "Done: docs/book/$1.pdf"
+}
+
+# marks <job> <trimmed job> <paper w> <paper h> <trim w> <trim h> <bleed in the PDF> <spine>:
+# put each page on a sheet of paper, with crop marks and bleed marks
+marks() {
+    local n
+    n=$(pdfinfo "$OUT/$2.pdf" | awk '/^Pages/ {print $2}')
+    tex "$1" 2 "\\def\\source{$OUT/$2.pdf}\\def\\pages{$n}\\def\\sheetw{$3}\\def\\sheeth{$4}\\def\\trimw{$5}\\def\\trimh{$6}\\def\\srcbleed{$7}\\def\\spine{$8}\\input{marks.tex}"
+    keep "$1"
 }
 
 python3 check.py "$OUT" > "$OUT/check.txt" ||
@@ -66,12 +87,18 @@ if [ -n "$DEFS" ]; then
     done
 fi
 
-# the contents and page numbers need several passes
-tex "$NAME" 3 "\\def\\generated{$OUT}$DEFS\\input{book.tex}"
-
-if [ -n "$DEFS" ]; then
-    pages=$(pdfinfo "$NAME.pdf" | awk '/^Pages/ {print $2}')
+if [ -z "$DEFS" ]; then
+    # the contents and page numbers need several passes
+    tex "$NAME" 3 "\\def\\generated{$OUT}\\input{book.tex}"
+    keep "$NAME"
+else
+    # first the trimmed pages, then the same pages on paper with marks to cut along
+    tex "$NAME-trim" 3 "\\def\\generated{$OUT}$DEFS\\input{book.tex}"
+    pages=$(pdfinfo "$OUT/$NAME-trim.pdf" | awk '/^Pages/ {print $2}')
     spine=$(awk "BEGIN {printf \"%.3f\", $pages * $THICK}")
-    tex "$NAME-cover" 2 "\\def\\spine{${spine}in}\\input{cover.tex}"
+    tex "$NAME-cover-trim" 2 "\\def\\spine{${spine}in}\\input{cover.tex}"
+    marks "$NAME" "$NAME-trim" 8.5in 11in 6in 9in 0in 0in
+    # the cover is too wide for 8.5 x 11
+    marks "$NAME-cover" "$NAME-cover-trim" 17in 11in "12in+${spine}in" 9in 0.125in "${spine}in"
     echo "$pages pages, spine $spine in"
 fi

@@ -11,7 +11,7 @@ for side in range(4):
     turn(90)
 \end{snippet}
 
-We want to do \emph{all of that} ten times. So put it inside another loop:
+We want to do \emph{all of that} ten times. So put it inside another loop:\index{loop inside a loop}
 
 \prog{ten_squares}
 
@@ -21,13 +21,13 @@ press Enter after each colon, Studio adds the spaces for you. Press Backspace on
 line 6, and once more before line 7.
 
 \section{Run it}
-Press \key{Run}. Ten squares take the robot about 97 seconds. If you do not want to wait, move
+Press \key{Run}. Ten squares take the robot about 97 seconds.\index{ten squares} If you do not want to wait, move
 the \textbf{Speed} slider to \textbf{Fast}.
 
 \shot{ten_squares_running}{In the middle of the program. The output counts the laps.}
 
 \section{How it works}
-Think of a runner on a track. The \textbf{outer loop} counts laps. The \textbf{inner loop} does the
+Think of a runner on a track.\index{outer loop}\index{inner loop}\index{loop inside a loop} The \textbf{outer loop} counts laps. The \textbf{inner loop} does the
 four sides of one lap.
 
 \begin{diagram}
@@ -47,7 +47,7 @@ the robot drives along 10 × 4 = 40 sides. That is 40 × 40 = 1600 cm, or 16 met
 from a program of only seven lines.
 
 \section{Counting from zero}
-Why does line 6 say \code{lap + 1}? Computers start counting at 0. With \code{range(10)}, the name
+Why does line 6 say \code{lap + 1}? Computers start counting at 0.\index{counting from zero}\index{range@\code{range()}} With \code{range(10)}, the name
 \code{lap} is 0 the first time, then 1, then 2, up to 9. That is still ten numbers, but people call
 the first lap ``lap 1''. So we add 1 before we show it.
 
@@ -60,7 +60,7 @@ Time around the loop & 1st & 2nd & 3rd & \dots & 10th \\ \midrule
 \end{tabular}
 \end{center}
 
-\code{print("Lap", lap + 1)} shows two things with a space between them. \code{"Lap"} is in quotation
+\code{print("Lap", lap + 1)} shows two things with a space between them.\index{print@\code{print()}} \code{"Lap"} is in quotation
 marks, so it is shown as it is. \code{lap + 1} is not, so the robot works out the number.
 
 \section{A surprise}
@@ -68,7 +68,7 @@ Let it finish, and look at the blue line.
 
 \shot[0.62\linewidth]{ten_squares_view}{Ten squares, but not on top of each other.}
 
-The squares are turning! The robot ends about 23 cm away from where it started. Your program is
+The squares are turning!\index{errors that add up} The robot ends about 23 cm away from where it started. Your program is
 right, so what happened?
 
 Each turn stopped a tiny bit early, by just over 1 degree. After one square you can hardly see it.
@@ -76,7 +76,7 @@ After 40 turns, all those tiny bits add up to about 45 degrees. Small mistakes t
 of the main problems in real robots, and in chapter 9 you will fix this one.
 
 \section{Going faster}
-\code{drive} and \code{turn} can take a second number, called \word{effort}. It says how hard the
+\code{drive} and \code{turn} can take a second number, called \word{effort}.\index{effort} It says how hard the
 motors work, from 0.1 to 1. If you leave it out, it is 0.5.
 
 \begin{snippet}
@@ -87,7 +87,7 @@ More effort is faster, but on a real floor the wheels may slip, and a fast robot
 catch.
 
 \section{Turn it into a flower}
-A small change makes a very different picture. After each square, turn 36 degrees. Ten
+A small change makes a very different picture.\index{flower} After each square, turn 36 degrees. Ten
 turns of 36 make 360, all the way round.
 
 \prog{flower}
@@ -97,7 +97,7 @@ turns of 36 make 360, all the way round.
   \item Make the robot drive its ten squares to the \emph{right} instead of the left. Use sides of
     25 cm, so that it does not hit the wall.
   \item Count down: show how many laps are \emph{left} after each lap.
-  \item Use more effort for the driving. Put \code{print("It took", time(), "seconds")} at the end.
+  \item Use more effort for the driving. Put \code{print("It took", time(), "seconds")} at the end.\index{time@\code{time()}}
     How many seconds do you save?
   \item Make a flower from 6 squares. How big is the extra turn?
 \end{trythis}

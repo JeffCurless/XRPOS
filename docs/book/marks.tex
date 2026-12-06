@@ -1,0 +1,62 @@
+% Puts each page of a trimmed PDF on a larger sheet, centered, with crop marks and
+% bleed marks, for printing on a desktop printer and cutting by hand.
+% Copyright (c) 2026 Jeff Curless. MIT License with Commons Clause: see LICENSE.
+%
+% ./build print defines:
+%   \source  the PDF;  \pages  its number of pages
+%   \sheetw, \sheeth  the paper;  \trimw, \trimh  the finished page
+%   \srcbleed  how much bleed the PDF already has on each side (0in for the inside pages)
+%   \spine  the spine's width, for fold marks (0in for none)
+% Crop marks show the cutting lines and bleed marks the edge of the bleed, 1/8 inch
+% outside them. The PDF also gets a TrimBox and BleedBox, so a print shop finds them too.
+\documentclass{article}
+\usepackage{calc}
+\newlength{\shW}\setlength{\shW}{\sheetw}  \newlength{\shH}\setlength{\shH}{\sheeth}
+\newlength{\trW}\setlength{\trW}{\trimw}   \newlength{\trH}\setlength{\trH}{\trimh}
+\newlength{\srcB}\setlength{\srcB}{\srcbleed}
+\newlength{\spW}\setlength{\spW}{\spine}
+\newlength{\bleedW}\setlength{\bleedW}{0.125in}  % bleed
+\newlength{\markOff}\setlength{\markOff}{0.1875in} % gap between the trim and a crop mark
+\newlength{\markLen}\setlength{\markLen}{0.3125in}  % length of a crop mark
+\usepackage[paperwidth=\shW,paperheight=\shH,margin=0pt]{geometry}
+\usepackage{tikz,pgffor}
+\pagestyle{empty}
+\setlength{\topskip}{0pt}\setlength{\parindent}{0pt}
+\special{pdf:docinfo << /Title (Drive! Programming the XRP Robot with XRP Studio) /Author (Jeff Curless) >>}
+
+% the trim and bleed in PDF points (bp), measured from the lower left corner of the sheet
+\makeatletter
+\newcommand{\bp}[1]{\strip@pt\dimexpr0.99626\dimexpr#1\relax\relax}
+\edef\boxes{%
+  /TrimBox [\bp{(\shW-\trW)/2} \bp{(\shH-\trH)/2} \bp{(\shW+\trW)/2} \bp{(\shH+\trH)/2}]
+  /BleedBox [\bp{(\shW-\trW)/2-\bleedW} \bp{(\shH-\trH)/2-\bleedW} \bp{(\shW+\trW)/2+\bleedW} \bp{(\shH+\trH)/2+\bleedW}]}
+\makeatother
+
+% one corner: (x, y) is the trim corner; sx, sy point away from the page
+\newcommand{\corner}[4]{%
+  \draw[line width=0.25pt] (#1+#3*\markOff, #2) -- ++(#3*\markLen, 0)
+                           (#1, #2+#4*\markOff) -- ++(0, #4*\markLen);
+  \draw[line width=0.25pt,dash pattern=on 1.5pt off 1pt]
+       (#1+#3*\markOff, #2+#4*\bleedW) -- ++(#3*0.6\markLen, 0)
+       (#1+#3*\bleedW, #2+#4*\markOff) -- ++(0, #4*0.6\markLen);}
+
+\begin{document}
+\foreach \p in {1,...,\pages}{%
+  \special{pdf:put @thispage << \boxes >>}%
+  \noindent\begin{tikzpicture}[x=1pt,y=1pt]
+    \useasboundingbox (0,0) rectangle (\shW,\shH);
+    \node[inner sep=0pt] at (0.5\shW,0.5\shH)
+      {\includegraphics[page=\p,width=\trW+2\srcB,height=\trH+2\srcB]{\source}};
+    \pgfmathsetlengthmacro{\L}{(\shW-\trW)/2}\pgfmathsetlengthmacro{\R}{(\shW+\trW)/2}
+    \pgfmathsetlengthmacro{\B}{(\shH-\trH)/2}\pgfmathsetlengthmacro{\T}{(\shH+\trH)/2}
+    \corner{\L}{\B}{-1}{-1} \corner{\R}{\B}{1}{-1}
+    \corner{\L}{\T}{-1}{1}  \corner{\R}{\T}{1}{1}
+    % fold marks at the spine's edges, top and bottom
+    \ifdim\spW>0pt
+      \pgfmathsetlengthmacro{\FL}{(\shW-\spW)/2}\pgfmathsetlengthmacro{\FR}{(\shW+\spW)/2}
+      \foreach \x in {\FL,\FR}
+        \draw[line width=0.25pt] (\x,\B-\markOff) -- ++(0,-\markLen) (\x,\T+\markOff) -- ++(0,\markLen);
+    \fi
+  \end{tikzpicture}%
+  \newpage}
+\end{document}

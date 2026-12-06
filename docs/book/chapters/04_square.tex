@@ -3,7 +3,7 @@
 Now for something bigger: we want the robot to drive around a square.
 
 \section{Think first}
-Before you type, walk around a square yourself, or push a pencil around one. What do you do?
+Before you type, walk around a square yourself\index{square}, or push a pencil around one. What do you do?
 
 \begin{diagram}
 \begin{tikzpicture}[scale=1,font=\small]
@@ -27,7 +27,7 @@ numbers. And what about \emph{ten} squares? That would be 80 lines of typing!
 
 \section{The short way: a loop}
 Look at the long program again. It is the same two lines, four times. When something repeats, use a
-\word{loop}. This program does the same job:
+\word{loop}.\index{loop} This program does the same job:
 
 \prog{square}
 \shot{square}{One square. The robot is back where it started.}
@@ -37,15 +37,15 @@ Look at the long program again. It is the same two lines, four times. When somet
 for side in range(4):
 \end{snippet}
 
-This line says ``do the next part 4 times''. Look at its pieces:
+This line says ``do the next part 4 times''.\index{for@\code{for}}\index{range@\code{range()}} Look at its pieces:
 \begin{itemize}
   \item \code{for} starts the loop.
   \item \code{side} is a name that we chose. It counts for us. You will use it in chapter 5.
   \item \code{range(4)} says how many times.
-  \item The \code{:} at the end means ``here comes the part to repeat''.
+  \item The \code{:} at the end\index{colon (:)} means ``here comes the part to repeat''.
 \end{itemize}
 
-Lines 3 and 4 start with four spaces. This is called \word{indenting}. The indented lines are
+Lines 3 and 4 start with four spaces. This is called \word{indenting}.\index{indenting} The indented lines are
 \emph{inside} the loop, and they repeat. Line 5 is not indented, so it is outside the loop. It
 happens once, when the loop has finished.
 
@@ -61,20 +61,20 @@ happens once, when the loop has finished.
 \end{tikzpicture}
 \end{diagram}
 
-When you press Enter after a \code{:}, Studio indents the next line for you. Press Backspace to go
+When you press Enter after a \code{:}, Studio indents the next line for you.\index{indenting} Press Backspace to go
 back to the left edge when the loop is finished.
 
 \section{Talking to you: print}
-\code{print("Back at the start!")} shows a message in the output. The message goes inside quotation
+\code{print("Back at the start!")} shows a message in the output.\index{print@\code{print()}} The message goes inside quotation
 marks. The robot does not read it or understand it; it only shows it to you.
 
 \section{Loop mistakes}
-If you forget the colon, you see:
+If you forget the colon, you see:\index{colon (:)}\index{error messages}
 \err{colon}
 If you forget to indent the line after it, you see:
 \err{indent}
 
-There is a sneakier mistake, with no message at all:
+There is a sneakier mistake, with no message at all:\index{indenting}
 
 \begin{snippet}
 for side in range(4):
@@ -86,7 +86,7 @@ Here only \code{drive(40)} is in the loop. The robot drives 40 cm four times in 
 the wall, and then turns once. The spaces changed what the program means.
 
 \section{Other shapes}
-Why does a square use \code{turn(90)}? By the time the robot is back at the start and facing the
+Why does a square use \code{turn(90)}?\index{shapes} By the time the robot is back at the start and facing the
 same way, it has turned all the way round once: 360 degrees. It did that in 4 equal turns, and
 360 ÷ 4 = 90.
 
@@ -107,7 +107,7 @@ Hexagon & 6 & 360 ÷ 6 = ? \\ \bottomrule
   \item Change one number to make a smaller square.
   \item Drive around a triangle.
   \item Drive around a hexagon with sides of 25 cm.
-  \item Harder: a five-pointed star. The robot turns all the way round \emph{twice} while it draws
+  \item Harder: a five-pointed star.\index{star} The robot turns all the way round \emph{twice} while it draws
     one. How much is each of the 5 turns?
 \end{trythis}
 

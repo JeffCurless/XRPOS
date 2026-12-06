@@ -6,7 +6,7 @@ then teach the robot new words.
 \section{A name for a number}
 \prog{size}
 
-Line 2 makes a \word{variable}. A variable is a name that remembers a number. Here the name is
+Line 2 makes a \word{variable}.\index{variables} A variable is a name that remembers a number. Here the name is
 \code{size} and the number is 40. Whenever the robot sees \code{size}, it uses 40.
 
 \begin{diagram}
@@ -22,11 +22,11 @@ Line 2 makes a \word{variable}. A variable is a name that remembers a number. He
 Change line 2 to \code{size = 25} and run it again. One change, and both the driving \emph{and} the
 message are right.
 
-The \code{=} sign does not mean ``is equal to''. It means ``put this number in the box''.
+The \code{=} sign does not mean\index{equals sign@\code{=} (equals sign)} ``is equal to''. It means ``put this number in the box''.
 
 \section{Choosing names}
 \begin{itemize}
-  \item Use a name that says what the number is. \code{size} is better than \code{x}.
+  \item Use a name that says what the number is.\index{names, choosing} \code{size} is better than \code{x}.
   \item Use letters, numbers and \code{_}, with no spaces, such as \code{side_length}.
   \item A name cannot start with a number.
   \item You cannot use the name of a robot function. If you try \code{distance = 40} you see:
@@ -34,7 +34,7 @@ The \code{=} sign does not mean ``is equal to''. It means ``put this number in t
 \err{reserved}
 
 \section{Changing a variable}
-A variable can change while the program runs:
+A variable can change while the program runs:\index{variables}
 
 \prog{growing}
 \shot[0.58\linewidth]{growing}{Five squares with sides of 10, 20, 30, 40 and 50 cm.}
@@ -56,27 +56,27 @@ The robot knows \code{drive} and \code{turn}, but it does not know \code{square}
 
 \prog{function}
 
-\code{def} is short for ``define''. Lines 2 to 5 say what \code{square} \emph{means}. The robot does
+\code{def} is short for ``define''.\index{def@\code{def}} Lines 2 to 5 say what \code{square} \emph{means}. The robot does
 not move yet. It only remembers.
 
 Line 7 \emph{uses} the new word. The robot jumps to your function, puts 20 in \code{size}, does the
 indented lines, and then comes back. Line 8 does it again with 40.
 
-This is called \word{calling} a function. You have been calling functions since your first program,
-such as \code{drive(30)}. Now you can write your own. \code{size} is called a \word{parameter}: a
+This is called \word{calling} a function.\index{calling a function}\index{functions, your own} You have been calling functions since your first program,
+such as \code{drive(30)}. Now you can write your own. \code{size} is called a \word{parameter}\index{parameters}: a
 variable that gets its number when you call the function.
 
 \begin{tip}
-Put your functions at the top of the program. The robot must learn a word before you use it.
+Put your functions at the top of the program.\index{def@\code{def}} The robot must learn a word before you use it.
 \end{tip}
 
 \section{One function, many shapes}
-A function can have more than one parameter. Put a comma between them:
+A function can have more than one parameter.\index{parameters} Put a comma between them:
 
 \prog{shapes}
 \shot[0.58\linewidth]{shapes}{A triangle, a square and a hexagon, from one function.}
 
-Line 5 works out the turn for you, using the rule from chapter 4. The \code{/} sign means divide.
+Line 5 works out the turn for you, using the rule from chapter 4. The \code{/} sign means divide.\index{math signs (+ - * /)}
 
 \begin{center}
 \begin{tabular}{clcl}

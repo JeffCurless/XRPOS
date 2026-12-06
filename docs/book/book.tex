@@ -25,6 +25,9 @@
 \usepackage{xcolor,graphicx,float,booktabs,longtable,array,enumitem,tikz,listings,amssymb,adjustbox}
 \usepackage[most]{tcolorbox}
 \usepackage{titlesec,fancyhdr,caption}
+% ./build runs makeindex with index.ist between the passes
+\usepackage[noautomatic]{imakeidx}
+\makeindex[intoc,columns=2]
 \usepackage[hidelinks,bookmarksnumbered,pdftitle={Drive! Programming the XRP Robot with XRP Studio},pdfauthor={Jeff Curless}]{hyperref}
 \usetikzlibrary{arrows.meta,calc}
 
@@ -142,5 +145,7 @@
 \input{chapters/91_errors}
 \input{chapters/92_answers}
 \input{chapters/93_teachers}
+\backmatter
+\printindex
 \forprint{\clearpage\ifodd\value{page}\else\thispagestyle{empty}\null\clearpage\fi}{} % an even number of pages
 \end{document}

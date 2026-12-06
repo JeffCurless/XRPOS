@@ -1,5 +1,5 @@
 \chapter{Notes for teachers}
-
+\index{teachers, notes for}
 \section{What you need}
 \begin{itemize}
   \item \textbf{Computers} with Python 3.10 or newer and Tkinter, on Windows or Linux. For the
@@ -10,7 +10,7 @@
 \end{itemize}
 
 \section{Install XRP Studio}
-Copy the XRPOS project folder to each computer. Studio is in its \code{studio} folder and needs no
+Copy the XRPOS project folder to each computer.\index{installing XRP Studio} Studio is in its \code{studio} folder and needs no
 other installation.
 
 \textbf{Windows.} Install Python from \code{python.org}, which includes Tkinter. Then, in a command
@@ -36,7 +36,7 @@ new WiFi network.
 \toprule
 \textbf{Chapters} & \textbf{Needs} & \textbf{Notes} \\ \midrule
 1--5 & simulator only & One computer for one or two students. \\ \addlinespace[4pt]
-6 & robots, floor & Prepare the WiFi labels before the lesson. \\ \addlinespace[4pt]
+6 & robots, floor & Prepare the WiFi labels\index{WiFi} before the lesson. \\ \addlinespace[4pt]
 7--8 & simulator & Robots are useful for the challenges in chapter 8. \\ \addlinespace[4pt]
 9 & both & Needs the measurements from chapter 6. \\ \addlinespace[4pt]
 10 & both & Needs black tape about 2 cm wide on a light floor. Students calibrate on the real floor first. \\ \addlinespace[4pt]
@@ -46,7 +46,7 @@ new WiFi network.
 
 \section{Prepare the robots}
 \begin{enumerate}
-  \item Charge or replace the batteries. Ten squares run the motors for almost two minutes.
+  \item Charge or replace the batteries.\index{battery} Ten squares run the motors for almost two minutes.
   \item For WiFi, connect each robot by USB once and choose \textbf{WiFi...} in the
     \textbf{Robot} menu. Write the network name and
     password on the robot. The network then starts whenever the robot is on.
@@ -56,11 +56,11 @@ new WiFi network.
 The robot makes its own network. It never joins the school's network or knows its password. Anyone with the robot's
 password can use the robot. \textbf{New password} in the same window changes it.
 
-Many robots in one room share the air. Each picks one of three channels. If one is slow, the project's
+Many robots in one room share the air.\index{WiFi} Each picks one of three channels. If one is slow, the project's
 \code{docs/studio.md} explains how to change its channel.
 
 \section{Floor space}
-Allow each robot 1 meter by 1 meter for one 40 cm square, and 1.5 meters by 1.5 meters for ten.
+Allow each robot 1 meter by 1 meter\index{floor space} for one 40 cm square, and 1.5 meters by 1.5 meters for ten.
 Choose a smooth, clean floor. On textured tile the wheels slip, which makes good
 discussion but poor squares.
 
@@ -70,6 +70,8 @@ to match turn times measured on one. Grip, sensor positions and light are estima
 real robots to differ from it, and from each other. Chapters 6 and 9 use that difference as a lesson.
 
 \section{Change this book}
-The source is in \code{docs/book} in the project. \code{docs/book/build} runs every program in the simulator,
-checks the main results and makes the PDF. It needs \code{xelatex}. With the word
-\code{print} after it, it makes the 6 by 9 inch edition and its cover, for a printer to bind. With \code{screenshots}, it also takes new pictures of Studio.
+The source is in \code{docs/book} in the project. \code{docs/book/build} runs every program\index{book, changing this} in the simulator,
+checks the main results and makes the PDF, with its index. It needs \code{xelatex} and \code{makeindex}. With the word
+\code{print} after it, it makes the 6 by 9 inch edition and its cover, for a printer to bind.
+The pages are on 8.5 by 11 inch paper and the cover on 11 by 17, with marks to show where to cut.
+Print them at actual size. With \code{screenshots}, it also takes new pictures of Studio.

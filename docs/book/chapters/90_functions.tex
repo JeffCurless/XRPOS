@@ -1,6 +1,6 @@
 \chapter{Everything the robot can do}
 
-The same list is in Studio: choose \textbf{Help}, then \textbf{Robot functions}. Where you see
+The same list is in Studio: choose\index{robot functions, list of}\index{Help menu} \textbf{Help}, then \textbf{Robot functions}. Where you see
 something like \code{effort=0.5}, you may leave that number out, and 0.5 is used.
 
 {\small
@@ -12,7 +12,7 @@ something like \code{effort=0.5}, you may leave that number out, and 0.5 is used
 \end{longtable}}
 
 \section{The language}
-\begin{snippet}
+\index{return@\code{return}}\index{break@\code{break}}\index{continue@\code{continue}}\index{comment}\begin{snippet}
 # a comment
 size = 40               # a variable
 for i in range(4):      # repeat 4 times; i is 0 to 3
@@ -26,17 +26,17 @@ break                   # leave a loop early
 continue                # go to the next time around
 \end{snippet}
 
-Join questions together with \code{and}, \code{or} and \code{not}, such as
+Join questions together with\index{and@\code{and}}\index{or@\code{or}}\index{not@\code{not}} \code{and}, \code{or} and \code{not}, such as
 \code{if distance() < 20 and not button():}
 
-To show a number with one decimal place, write:
+To show a number with one decimal place, write:\index{decimal places}
 \begin{snippet}
 print(f"{distance():.1f} cm")
 \end{snippet}
 
 \forprint{\clearpage}{}
 \section{Different from other Python}
-If you already know some Python, these are the main differences:
+If you already know some Python\index{Python}, these are the main differences:
 \begin{itemize}
   \item There are no lists, classes or imports. Text can only be used inside \code{print()}.
   \item Every number is stored in the way the robot stores it. \code{True} is 1 and \code{False} is 0, and

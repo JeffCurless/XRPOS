@@ -1,7 +1,7 @@
 \chapter{When things go wrong}
 
-Every programmer makes mistakes, every day. A mistake in a program is called a \word{bug}, and
-fixing it is called \word{debugging}. Good programmers are not people who make no
+Every programmer makes mistakes, every day. A mistake in a program is called a \word{bug}\index{bug}, and
+fixing it is called \word{debugging}\index{debugging}. Good programmers are not people who make no
 mistakes. They are people who are good at finding them.
 
 \section{Make a mistake on purpose}
@@ -10,7 +10,7 @@ press \key{Run}.
 
 \shot{error}{Studio found a mistake. Line 3 is red, and the output says what is wrong.}
 
-The robot did not move. Studio checks the whole program first, and runs it only if it can
+The robot did not move. Studio checks the whole program first\index{error messages}, and runs it only if it can
 understand every line. It told you three things:
 
 \begin{enumerate}
@@ -22,13 +22,13 @@ understand every line. It told you three things:
 Put the \code{e} back and run it again.
 
 \section{Three common mistakes}
-\textbf{A missing bracket.} Every \code{(} needs a \code{)}. If you type \code{drive(30} you get:
+\textbf{A missing bracket.}\index{brackets} Every \code{(} needs a \code{)}. If you type \code{drive(30} you get:
 \err{bracket}
 
 \textbf{A missing number.} \code{drive()} does not say how far, so Studio asks for it:
 \err{novalue}
 The last part shows how the function works. \code{cm} is the number you must give. You can
-leave out \code{effort}, because it already has a value of 0.5. Chapter 5 explains what it does.
+leave out \code{effort}\index{effort}, because it already has a value of 0.5. Chapter 5 explains what it does.
 
 \textbf{Missing brackets.} Some functions need no details, but they still need the brackets.
 \code{stop} on its own gives:
@@ -40,16 +40,16 @@ check the line before it.
 \end{tip}
 
 \section{Capital letters count}
-To a computer, \code{drive} and \code{Drive} are two different names. All the robot's functions are
+To a computer, \code{drive} and \code{Drive}\index{capital letters} are two different names. All the robot's functions are
 written in small letters.
 
 \section{When there is no error message}
 Sometimes a program runs, but the robot does the wrong thing. Studio cannot help here, because it
-does not know what you \emph{wanted}. Be a detective:
+does not know\index{debugging} what you \emph{wanted}. Be a detective:
 
 \begin{enumerate}
   \item Move the \textbf{Speed} slider towards \textbf{Slow}, and run the program.
-  \item Watch the yellow line. What is the robot doing at the moment it goes wrong?
+  \item Watch the yellow line.\index{yellow line}\index{Speed slider} What is the robot doing at the moment it goes wrong?
   \item Is that line what you meant? Did you want \code{turn(90)} or \code{turn(-90)}?
   \item Change \textbf{one} thing and run it again. If you change three things at once, you will
     not know which one helped.

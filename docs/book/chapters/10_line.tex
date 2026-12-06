@@ -1,11 +1,11 @@
 \chapter{Follow the line}
 
-Many robots in factories and warehouses find their way by following a line on the floor. Yours can
+Many robots in factories and warehouses find their way by following a line on the floor.\index{following a line}\index{Line course world} Yours can
 too. Set \textbf{World} to \textbf{Line course}.
 
 \section{What the sensors see}
 Two small sensors under the front of the robot look down at the floor, side by side.
-\code{line_left()} and \code{line_right()} give a number between 0 and 1. White floor gives a number
+\code{line_left()} and \code{line_right()} give a number\index{line_left@\code{line_left()}}\index{line_right@\code{line_right()}}\index{line sensors} between 0 and 1. White floor gives a number
 near 0, and black tape gives a number near 1.
 
 This program turns the robot a little to the left each time and shows what the sensors see:
@@ -33,7 +33,7 @@ So the sensors tell you which way to go: \textbf{steer towards the side that see
 \end{diagram}
 
 \section{Steering}
-How does a robot with no steering wheel steer? It turns its two wheels at different speeds.
+How does a robot with no steering wheel steer?\index{steering}\index{set_speed@\code{set_speed()}} It turns its two wheels at different speeds.
 
 \begin{center}
 \begin{tabular}{ll}
@@ -48,7 +48,7 @@ Instruction & What the robot does \\ \midrule
 \section{Version 1: ask questions}
 \prog{line_if}
 
-\code{elif} is short for ``else if''. The robot asks the first question. If the answer is False, it
+\code{elif} is short for\index{elif@\code{elif}} ``else if''. The robot asks the first question. If the answer is False, it
 asks the next one. If that is False too, it does the \code{else} part.
 
 Run it. It works, but look at the robot's nose. It wobbles, because it only knows three things to do:
@@ -63,7 +63,7 @@ are far off. This program does that:
 
 It is shorter \emph{and} smoother. Everything happens in lines 3 and 4.
 
-\textbf{Line 3} takes one sensor from the other. If both see the same, \code{error} is 0. If the left
+\textbf{Line 3} takes one sensor from the other.\index{error (how far off)} If both see the same, \code{error} is 0. If the left
 sees more black, it is more than 0. If the right sees more black, it is less than 0. The word
 \emph{error} here means ``how far off am I'', not a mistake in your program.
 
@@ -80,10 +80,10 @@ sees more black, it is more than 0. If the right sees more black, it is less tha
 \end{tabular}
 \end{center}
 
-This is feedback again, as in chapter 9. Now it happens many times every second.
+This is feedback again, as in chapter 9.\index{feedback} Now it happens many times every second.
 
 \section{Be a test driver}
-The program has two numbers you can tune. \textbf{15} is the speed. \textbf{12} is how hard it
+The program has two numbers you can tune.\index{tuning} \textbf{15} is the speed. \textbf{12} is how hard it
 steers. Change one at a time and write down what happens:
 
 \begin{center}
@@ -102,10 +102,10 @@ steers. Change one at a time and write down what happens:
 Remember to change the number in \emph{both} places on line 4.
 
 \section{On the real robot}
-Make a loop of black tape, about 2 cm wide, on a light floor. Use gentle curves. Start with
+Make a loop of black tape\index{tape}, about 2 cm wide, on a light floor. Use gentle curves. Start with
 the robot's two line sensors over the tape.
 
-Your floor is not as white as the simulator's, so you may need to \word{calibrate} the robot first.
+Your floor is not as white as the simulator's, so you may need to \word{calibrate} the robot first.\index{calibrating}
 That means measuring what its sensors see on \emph{your} floor and \emph{your} tape, and then choosing
 numbers that fit.
 
@@ -137,7 +137,7 @@ white paper or find a lighter floor. Calibrate again when you move to a differen
 
 \begin{trythis}
   \item Fill in the table above.
-  \item Make the robot follow the line for 30 seconds and then stop. Use \code{time()}, which gives
+  \item Make the robot follow the line for 30 seconds and then stop. Use \code{time()}, which gives\index{time@\code{time()}}
     the number of seconds since the program started.
   \item What is the fastest speed that works if you may change the steering number too?
 \end{trythis}

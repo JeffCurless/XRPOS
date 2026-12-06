@@ -9,9 +9,17 @@ Students who are new to programming can start with the book,
 messages or simulator, run `docs/book/build screenshots`: it stops if a program or a
 main result in the book is no longer right. Read the rest of the numbers yourself.
 
+The book has an index. Its entries are `\index{...}` commands in the chapters, placed
+where a term is explained, not at every mention. When you add a section, add entries
+for its new words. `\index{drive@\code{drive()}}` sorts as "drive" and prints in code type.
+
 `docs/book/build print` makes the 6 x 9 inch edition for a perfect-bound book:
-`xrp-student-book-6x9.pdf` (the inside pages) and `xrp-student-book-6x9-cover.pdf` (back,
-spine and front in one piece, with 1/8 inch bleed). The spine's width depends on the paper.
+`xrp-student-book-6x9.pdf` (the inside pages, each centered on 8.5 x 11 inch paper) and
+`xrp-student-book-6x9-cover.pdf` (back, spine and front in one piece with 1/8 inch bleed,
+on 11 x 17 inch paper, because it is too wide for 8.5 x 11). Every sheet has crop marks
+at the cutting lines and dashed bleed marks 1/8 inch outside them. The cover also has
+fold marks at the edges of the spine. The PDFs carry a TrimBox and BleedBox for a print
+shop. Print at 100% ("actual size"), not "fit to page". The spine's width depends on the paper.
 If the printer gives a page thickness, add it: `docs/book/build print 0.0025`. Run it again
 after any change to the book.
 
