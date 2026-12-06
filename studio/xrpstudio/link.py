@@ -342,6 +342,22 @@ class RobotLink:
             time.sleep(0.1)
         raise LinkError("The robot's program will not stop")
 
+    def info(self) -> "dict[str, str] | None":
+        """The robot's XRPOS and picoOS versions, board and chip.
+
+        None if its XRPOS is older than 0.4.17, which cannot say.
+        """
+        try:
+            answer = self.command("info")
+        except LinkError as e:
+            if str(e) == "unknown prog command":
+                return None
+            raise
+        parts = answer.split("|")
+        if len(parts) != 4:
+            raise LinkError("The robot's answer was damaged. Try again")
+        return dict(zip(("xrpos", "picoos", "board", "chip"), parts))
+
     def list(self) -> "list[tuple[str, int]]":
         """[(name, bytes)] of the programs on the robot."""
         with self._lock:

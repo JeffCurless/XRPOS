@@ -19,6 +19,7 @@ import re
 import threading
 import time
 import tkinter as tk
+import webbrowser
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
@@ -33,6 +34,8 @@ from .world import load_all
 
 EXAMPLES = Path(__file__).parent / "examples"
 ICON = Path(__file__).parent / "icon.png"
+VERSION_FILE = Path(__file__).parents[2] / "VERSION"    # the XRPOS project's
+REPO_URL = "https://github.com/JeffCurless/XRPOS"
 FRAME_MS = 25
 SPEED_END = 10                  # the speed slider goes from -this to this; 0 is normal
 SPEED_SNAP = 0.8                # closer to the middle than this is the middle
@@ -51,6 +54,14 @@ TOKEN = re.compile(
     r"|(?P<word>\b[A-Za-z_]\w*\b)")
 COLORS = {"comment": "#6a737d", "string": "#0a6b3d", "number": "#9a4a00",
           "keyword": "#a0278f", "robot": "#0b57b0"}
+
+
+def studio_version() -> str:
+    """XRP Studio's version, which is that of the XRPOS project it came with."""
+    try:
+        return VERSION_FILE.read_text(encoding="utf-8").strip() or "unknown"
+    except OSError:
+        return "unknown"
 
 
 def hold_ms(speed: float) -> float:
@@ -291,6 +302,11 @@ class App:
         fixed.configure(size=12)
         self.big = fixed.copy()         # Tk drops a font nobody holds
         self.big.configure(size=20, weight="bold")
+        self.heading_font = font.nametofont("TkDefaultFont").copy()
+        self.heading_font.configure(size=16, weight="bold")
+        self.link_font = font.nametofont("TkDefaultFont").copy()
+        self.link_font.configure(underline=True)
+        self.small_icon = self.icon.subsample(4)    # for About
         self._menu()
         self._robot_bar()
 
@@ -368,8 +384,11 @@ class App:
         r.add_separator()
         r.add_command(label="WiFi...", command=self.wifi)
         bar.add_cascade(label="Robot", menu=r)
-        h = tk.Menu(bar, tearoff=False)
+        h = self.help_menu = tk.Menu(bar, tearoff=False)
         h.add_command(label="Robot functions", command=self.help)
+        h.add_command(label="Robot info...", command=self.robot_info)
+        h.add_separator()
+        h.add_command(label="About XRP Studio", command=self.about)
         bar.add_cascade(label="Help", menu=h)
         self.root.configure(menu=bar)
 
@@ -660,6 +679,8 @@ class App:
         self.robot_run_button.state(["!disabled" if ready else "disabled"])
         for label in ("Send", "Run at power-on", "Remove start-up"):
             self.robot_menu.entryconfigure(label, state="normal" if ready else "disabled")
+        self.help_menu.entryconfigure("Robot info...",
+                                      state="normal" if ready else "disabled")
         # Over WiFi, changing the WiFi would cut the connection.
         usb = self.robot is not None and not isinstance(self.robot.link, TcpLink)
         self.robot_menu.entryconfigure(
@@ -914,6 +935,55 @@ class App:
                         'too: print(f"{distance():.1f} cm")\n', "text")
         t.configure(state="disabled")
         t.pack(fill="both", expand=True)
+
+    def robot_info(self):
+        """Ask the connected robot what it runs, and show it."""
+        robot = self.robot
+        if robot is None:
+            return
+        status = self.robot_label.cget("text")
+
+        def show(info):
+            self.robot_says(status)
+            rows = [("Connection", robot.link.name)]
+            if info is None:
+                rows.append(("XRPOS", "older than 0.4.17, which cannot say more"))
+            else:
+                rows += [("XRPOS", info["xrpos"]), ("picoOS", info["picoos"]),
+                         ("Board", info["board"]), ("Chip", info["chip"])]
+            win = tk.Toplevel(self.root, padx=20, pady=16)
+            win.title("Robot info")
+            win.transient(self.root)
+            for row, (label, value) in enumerate(rows):
+                ttk.Label(win, text=label).grid(row=row, column=0, sticky="w",
+                                                padx=(0, 12), pady=2)
+                ttk.Label(win, text=value).grid(row=row, column=1, sticky="w", pady=2)
+            if info is None or info["xrpos"] != studio_version():
+                ttk.Label(win, wraplength=380, justify="left", text=(
+                    f"This XRP Studio came with XRPOS {studio_version()}.")).grid(
+                        row=len(rows), column=0, columnspan=2, sticky="w", pady=(10, 0))
+            ttk.Button(win, text="Close", command=win.destroy).grid(
+                row=len(rows) + 1, column=1, sticky="e", pady=(12, 0))
+
+        self.in_background("Asking the robot", robot.info, show)
+
+    def about(self):
+        win = tk.Toplevel(self.root, padx=24, pady=18)
+        win.title("About XRP Studio")
+        win.transient(self.root)
+        ttk.Label(win, image=self.small_icon).pack()
+        ttk.Label(win, text=f"XRP Studio {studio_version()}",
+                  font=self.heading_font).pack(pady=(6, 8))
+        ttk.Label(win, wraplength=380, justify="center", text=(
+            "Write programs for the XRP robot in a small part of Python. Try them "
+            "on a simulated robot, then send them to the real one by USB or WiFi."
+            )).pack()
+        link = ttk.Label(win, text=REPO_URL, foreground="#0b57b0", cursor="hand2",
+                         font=self.link_font)
+        link.pack(pady=10)
+        link.bind("<Button-1>", lambda _event: webbrowser.open(REPO_URL))
+        ttk.Label(win, text="Copyright (c) 2026 Jeff Curless").pack()
+        ttk.Button(win, text="Close", command=win.destroy).pack(pady=(12, 0))
 
 
 def main():

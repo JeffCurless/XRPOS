@@ -80,6 +80,12 @@ files, such as `square.xpc`, named after your file and cut to 11 characters. In
 the shell, `prog list` shows them, `prog run square` runs one and `prog rm square`
 removes it. Only the compiled program is stored, so keep your `.py` file.
 
+**Help > Robot info...** asks the connected robot which XRPOS and picoOS it runs, and
+which board and chip it has. In the shell, `prog info` gives the same. XRPOS before
+0.4.17 cannot say. If the robot's XRPOS differs from the one this copy of Studio
+came with, the window says so. **Help > About XRP Studio** shows Studio's version,
+which is the version of the XRPOS project it came with, and a link to the project.
+
 ## Use WiFi instead of the cable
 The robot makes its own WiFi network. It does not join the school's, and never knows
 the school's password.
