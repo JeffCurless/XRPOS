@@ -40,7 +40,9 @@ ENDLESS = {"avoid", "line_if", "line_follow", "guard", "button_squares"}
 
 # What the text says: program -> (seconds, cm from the start at the end).
 FACTS = {"square": (9.7, 2.3), "ten_squares": (97.2, 22.9),
-         "better_squares": (96.8, 0.9)}
+         "better_squares": (96.8, 0.9),
+         # chapter 11: the speed table and "6.8 seconds"
+         "park2": (5.6, 127.0), "park3": (6.8, 122.7)}
 
 BROKEN = (HERE / "programs" / "broken.txt").read_text(encoding="utf-8")
 
