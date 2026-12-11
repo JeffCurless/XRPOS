@@ -40,7 +40,8 @@ from dataclasses import dataclass, field
 MAGIC = b"XVM1"
 VERSION = 1
 FLAG_USES_BUTTON = 0x01
-MAX_FILE = 4096             # one picoOS file
+MAX_FILE = 32768            # XVM_MAX_FILE in src/vm/xvm.h; the format allows 65535
+OLD_MAX_FILE = 4096         # what XRPOS before 0.5.2 accepts
 HEADER = struct.Struct("<4sBBHIBBBBHH")
 CRC_FROM = 12               # the CRC covers bytes from here to the end
 

@@ -264,8 +264,11 @@ class FileFormat(unittest.TestCase):
     def test_size_limit(self):
         src = "\n".join(f"x{i % 9} = {i}.5 + {i % 7}" for i in range(250))
         self.assertLessEqual(len(compile_source(src).to_bytes()), MAX_FILE)
+        big = compile_source("x = 1\n" + "x = x + 1\n" * 2500).to_bytes()
+        self.assertGreater(len(big), 16384)     # far past the old 4096
+        self.assertEqual(Program.from_bytes(big).to_bytes(), big)
         with self.assertRaises(CompileError) as c:
-            compile_source("x = 1\n" + "x = x + 1\n" * 1000)
+            compile_source("x = 1\n" + "x = x + 1\n" * 3000)
         self.assertIn("too big for the robot", c.exception.message)
 
 

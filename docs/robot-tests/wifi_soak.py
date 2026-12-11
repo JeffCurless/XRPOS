@@ -1,5 +1,5 @@
-# WiFi soak test: a program as close to the robot's 4096-byte limit as it
-# gets, which only calculates and prints. Nothing moves; the light blinks.
+# WiFi soak test: a program of about 4 KB (the robot's limit before XRPOS
+# 0.5.2), which only calculates and prints. Nothing moves; the light blinks.
 #
 # 1. Join the robot's network, Connect, then Send and run (or Run in the
 #    simulator to see the expected output first).

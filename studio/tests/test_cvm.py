@@ -138,6 +138,18 @@ class SameAsRobot(unittest.TestCase):
             "x = 1\nprint(" + "(x + " * 135 + "x" + ")" * 135 + ")",
         ])
 
+    def test_big_program(self):
+        """Past the old 4096-byte limit: long jumps, late functions, many lines."""
+        body = "".join(f"    if n % {k % 97 + 2} == {k % 5}:\n        t = t + {k % 50}.25\n"
+                       for k in range(600))
+        src = ("def work(n):\n    t = 0\n" + body + "    return t\n"
+               "def last(a, b=2):\n    return a * b\n"
+               "total = 0\nfor i in range(30):\n    total = total + work(i)\n"
+               "    if i % 10 == 0:\n        print(i, f\"{total:.2f}\", yaw())\n"
+               "print(\"total\", total, last(total))\n")
+        self.assertGreater(len(compile_source(src).to_bytes()), 12000)
+        self.compare([src])
+
     def test_many_loops_do_not_run_out_of_room(self):
         self.compare(["".join(f"for i in range({n % 3}):\n  print(i)\n"
                               for n in range(60))])

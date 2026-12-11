@@ -37,6 +37,8 @@ import zlib
 from collections.abc import Callable
 from typing import Protocol
 
+from .pcode import MAX_FILE, OLD_MAX_FILE
+
 CHUNK = 48                  # bytes of program per line (CHUNK_MAX in prog.c)
 NAME_MAX = 11
 START_UP = "main"           # runs by itself at power-on (START_UP_NAME in prog.c)
@@ -298,7 +300,15 @@ class RobotLink:
              progress: Callable[[float], object] = lambda fraction: None) -> None:
         """Store a program on the robot as <name>.xpc."""
         with self._lock:
-            self._command(f"put {name} {len(data)}")
+            try:
+                self._command(f"put {name} {len(data)}")
+            except LinkError as e:
+                if (str(e) == "bad program size"
+                        and OLD_MAX_FILE < len(data) <= MAX_FILE):
+                    raise LinkError(f"This program is {len(data)} bytes. The robot's "
+                                    f"XRPOS only takes {OLD_MAX_FILE}: update it "
+                                    f"to 0.5.2 or later") from None
+                raise
             for at in range(0, len(data), CHUNK):
                 self._stop_if_wanted()
                 line = f"data {at} {data[at:at + CHUNK].hex()}"
@@ -342,7 +352,7 @@ class RobotLink:
             time.sleep(0.1)
         raise LinkError("The robot's program will not stop")
 
-    def info(self) -> "dict | None":
+    def info(self) -> dict[str, object] | None:
         """The robot's XRPOS and picoOS versions, board and chip, and from
         0.4.18 on its battery: "battery" in volts, and "motor_power" True when
         the power switch is on and the battery can drive the motors and servos.
@@ -358,7 +368,7 @@ class RobotLink:
         parts = answer.split("|")
         if len(parts) not in (4, 6):        # 0.4.17 has no battery
             raise LinkError("The robot's answer was damaged. Try again")
-        info: dict = dict(zip(("xrpos", "picoos", "board", "chip"), parts))
+        info: dict[str, object] = dict(zip(("xrpos", "picoos", "board", "chip"), parts))
         if len(parts) == 6:
             try:
                 info["battery"] = float(parts[4])

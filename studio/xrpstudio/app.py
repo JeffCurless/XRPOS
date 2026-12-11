@@ -19,13 +19,12 @@ import re
 import threading
 import time
 import tkinter as tk
-import webbrowser
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 from tkinter import filedialog, font, messagebox, ttk
 
-from . import lang, model
+from . import dialogs, lang, model
 from .compiler import CompileError, compile_source
 from .link import START_UP, LinkError, RobotLink, TcpLink, open_link, program_name
 from .sim import Robot, Simulation
@@ -34,8 +33,6 @@ from .world import load_all
 
 EXAMPLES = Path(__file__).parent / "examples"
 ICON = Path(__file__).parent / "icon.png"
-VERSION_FILE = Path(__file__).parents[2] / "VERSION"    # the XRPOS project's
-REPO_URL = "https://github.com/JeffCurless/XRPOS"
 FRAME_MS = 25
 SPEED_END = 10                  # the speed slider goes from -this to this; 0 is normal
 SPEED_SNAP = 0.8                # closer to the middle than this is the middle
@@ -54,14 +51,6 @@ TOKEN = re.compile(
     r"|(?P<word>\b[A-Za-z_]\w*\b)")
 COLORS = {"comment": "#6a737d", "string": "#0a6b3d", "number": "#9a4a00",
           "keyword": "#a0278f", "robot": "#0b57b0"}
-
-
-def studio_version() -> str:
-    """XRP Studio's version, which is that of the XRPOS project it came with."""
-    try:
-        return VERSION_FILE.read_text(encoding="utf-8").strip() or "unknown"
-    except OSError:
-        return "unknown"
 
 
 def hold_ms(speed: float) -> float:
@@ -940,21 +929,7 @@ class App:
 
     # ---- help -----------------------------------------------------------
     def help(self):
-        win = tk.Toplevel(self.root)
-        win.title("Robot functions")
-        t = tk.Text(win, width=84, height=34, wrap="word", padx=12, pady=10,
-                    font=font.nametofont("TkDefaultFont"))
-        t.tag_configure("name", font=font.nametofont("TkFixedFont"),
-                        foreground=COLORS["robot"], spacing1=6)
-        t.tag_configure("text", lmargin1=24, lmargin2=24)
-        for f in lang.FUNCS.values():
-            t.insert("end", lang.signature(f) + "\n", "name")
-            t.insert("end", f.help + "\n", "text")
-        t.insert("end", 'print("text", number)\n', "name")
-        t.insert("end", "Show something in the output. Numbers can go inside text "
-                        'too: print(f"{distance():.1f} cm")\n', "text")
-        t.configure(state="disabled")
-        t.pack(fill="both", expand=True)
+        dialogs.robot_functions(self.root, COLORS["robot"])
 
     def robot_info(self):
         """Ask the connected robot what it runs, and show it."""
@@ -965,49 +940,12 @@ class App:
 
         def show(info):
             self.robot_says(status)
-            rows = [("Connection", robot.link.name)]
-            if info is None:
-                rows.append(("XRPOS", "older than 0.4.17, which cannot say more"))
-            else:
-                rows += [("XRPOS", info["xrpos"]), ("picoOS", info["picoos"]),
-                         ("Board", info["board"]), ("Chip", info["chip"])]
-                if "battery" in info:
-                    rows.append(("Battery", f"{info['battery']:.1f} V" + (
-                        "" if info["motor_power"] else
-                        "  (power switch off? The motors and servos will not move)")))
-            win = tk.Toplevel(self.root, padx=20, pady=16)
-            win.title("Robot info")
-            win.transient(self.root)
-            for row, (label, value) in enumerate(rows):
-                ttk.Label(win, text=label).grid(row=row, column=0, sticky="w",
-                                                padx=(0, 12), pady=2)
-                ttk.Label(win, text=value).grid(row=row, column=1, sticky="w", pady=2)
-            if info is None or info["xrpos"] != studio_version():
-                ttk.Label(win, wraplength=380, justify="left", text=(
-                    f"This XRP Studio came with XRPOS {studio_version()}.")).grid(
-                        row=len(rows), column=0, columnspan=2, sticky="w", pady=(10, 0))
-            ttk.Button(win, text="Close", command=win.destroy).grid(
-                row=len(rows) + 1, column=1, sticky="e", pady=(12, 0))
+            dialogs.robot_info(self.root, robot.link.name, info)
 
         self.in_background("Asking the robot", robot.info, show)
 
     def about(self):
-        win = tk.Toplevel(self.root, padx=24, pady=18)
-        win.title("About XRP Studio")
-        win.transient(self.root)
-        ttk.Label(win, image=self.small_icon).pack()
-        ttk.Label(win, text=f"XRP Studio {studio_version()}",
-                  font=self.heading_font).pack(pady=(6, 8))
-        ttk.Label(win, wraplength=380, justify="center", text=(
-            "Write programs for the XRP robot in a small part of Python. Try them "
-            "on a simulated robot, then send them to the real one by USB or WiFi."
-            )).pack()
-        link = ttk.Label(win, text=REPO_URL, foreground="#0b57b0", cursor="hand2",
-                         font=self.link_font)
-        link.pack(pady=10)
-        link.bind("<Button-1>", lambda _event: webbrowser.open(REPO_URL))
-        ttk.Label(win, text="Copyright (c) 2026 Jeff Curless").pack()
-        ttk.Button(win, text="Close", command=win.destroy).pack(pady=(12, 0))
+        dialogs.about(self.root, self.small_icon, self.heading_font, self.link_font)
 
 
 def main():

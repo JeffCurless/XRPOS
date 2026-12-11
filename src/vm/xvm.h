@@ -30,7 +30,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define XVM_MAX_FILE      4096u
+/* The largest program.  The file's 16-bit size and addresses would allow 65535
+ * bytes; the robot holds the whole program in RAM, so keep plenty of the heap
+ * free.  The same number as MAX_FILE in studio/xrpstudio/pcode.py. */
+#define XVM_MAX_FILE     32768u
 #define XVM_HEADER_SIZE     20u
 #define XVM_STACK_MAX      128
 #define XVM_CALL_MAX        16
