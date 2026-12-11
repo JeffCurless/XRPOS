@@ -59,6 +59,18 @@ too fast for the bend and leaves the line.
 \answer{line_timer}{2. Stop after 30 seconds}
 
 \section{Chapter 11}
+\textbf{1.} Use \code{drive_to_wall(25)}. In the simulator it parks 24.5 cm away, so it passes.
+
+\textbf{2.} In the simulator: with 1 it parks 9.3 cm away but takes a second longer, because it
+starts slowing down further away. With 5 it parks 9.7 cm away. With 10 it drives at full speed
+until it is very close, and parks 7.6 cm away, so it fails the test.
+
+\textbf{3.} It does not move at all. \code{distance()} is already less than 10, so the \code{while}
+loop never runs, and the robot just blinks.
+\answer{park_back}{3. Back away first (in place of \code{drive_to_wall})}
+\answer{park_twice}{4. Park twice}
+
+\section{Chapter 12}
 \answer{dance}{Project 1. One possible dance}
 \answer{guard}{Project 2. A guard robot}
 \answer{button_squares}{Project 3. Square on demand}

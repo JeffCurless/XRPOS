@@ -1,0 +1,193 @@
+\chapter{Design a program}
+
+Until now, this book has given you programs to type in. In this chapter you will watch one program
+being \word{designed}\index{designing a program}, from the first idea to a robot that does the job.
+The program is small, but the steps are the same ones engineers use for big programs:
+
+\begin{diagram}
+\begin{tikzpicture}[font=\small,box/.style={draw=navy,fill=sky!12,rounded corners=2pt,align=center,text width=24mm,minimum height=11mm,inner sep=3pt},a/.style={-{Latex},navy,thick}]
+  \node[box] (s1) at (0,0) {1. The idea and the test};
+  \node[box] (s2) at (3.3,0) {2. Say it in words};
+  \node[box] (s3) at (6.6,0) {3. Break it up};
+  \node[box] (s4) at (9.9,0) {4. Build one piece and test it};
+  \node[box] (s5) at (9.9,-2) {5. Put the pieces together};
+  \node[box,fill=amber!12,draw=amber] (s6) at (6.6,-2) {6. Measure, then fix};
+  \node[box] (s7) at (3.3,-2) {7. Try it on the real robot};
+  \draw[a] (s1)--(s2); \draw[a] (s2)--(s3); \draw[a] (s3)--(s4); \draw[a] (s4)--(s5);
+  \draw[a] (s5)--(s6); \draw[a] (s6)--(s7);
+  \draw[a] (s6.south) -- ++(0,-0.45) -| node[pos=.25,below]{test again} (s5.south);
+\end{tikzpicture}
+\end{diagram}
+
+\section{Step 1: The idea and the test}
+Start with one sentence that says what the robot should do:\index{parking robot}
+
+\begin{center}
+\emph{When you press the button, the robot drives to the wall,\\ stops 10 cm from it,
+and blinks its light to say ``parked''.}
+\end{center}
+
+Then, \emph{before} you write any code, decide how you will know that it works.\index{testing} This is the
+\word{test}:
+
+\begin{center}
+\emph{Measure the gap between the front of the robot and the wall.\\ It works if the gap is
+between 9 and 11 cm, five times in a row.}
+\end{center}
+
+Why decide now? Because once you have worked hard on a program, it is tempting to say ``that is
+close enough''. A test that you wrote down first keeps you honest. ``Five times in a row'' makes sure
+it was not just luck.
+
+\section{Step 2: Say it in words}
+Write the steps in plain English, in order:\index{planning a project}
+\begin{enumerate}
+  \item Wait for somebody to press the button.
+  \item Drive towards the wall until it is 10 cm away, and stop.
+  \item Blink the light 3 times.
+\end{enumerate}
+
+Now look for things that could go wrong. What if there is no wall? \code{distance()} would say 999,
+and the robot would drive until it hit something. So we add a rule: \emph{start the robot facing a
+wall}. Writing down rules like this is part of designing, too.
+
+\section{Step 3: Break it up}
+Each step becomes one function with a good name:\index{functions, your own}
+\begin{itemize}
+  \item Step 1 is easy, because \code{wait_button()} already exists.
+  \item Step 2 becomes \code{drive_to_wall(gap)}. The gap is a parameter, so the same function can
+    park 10 cm away today and 25 cm away tomorrow.
+  \item Step 3 becomes \code{blink(times)}.
+\end{itemize}
+
+You can write the whole program \emph{before} the functions do anything. Each function just prints
+what it \emph{would} do:
+
+\prog{park1}
+\printed{park1}
+
+A function that only pretends is called a \word{stub}.\index{stub} The robot does not move yet, but you can
+already see that the steps run in the right order. Click \key{XRP button} in the simulator to start
+it.\index{XRP button (simulator)}
+
+\section{Step 4: Build one piece and test it}
+Start with the easiest piece: \code{blink}. Test it in a program on its own, so that nothing else
+can get in the way.
+
+\prog{park_blink}
+
+Run it and watch the robot's light in the simulator. It blinks 3 times, and the whole thing takes
+1.5 seconds: 3 times a quarter second on, and a quarter second off. The piece works, so it can go
+into the main program.
+
+\section{Step 5: Put the pieces together}
+Now the real \code{drive_to_wall}. You saw the idea in chapter 8: keep driving while the wall is
+further than the gap, then stop.\index{while@\code{while}} This version also lets you choose the
+speed.
+
+\prog{park2}
+\printed{park2}
+
+The robot asked for 10 cm and stopped at 5. Look back at the test: 9 to 11 cm. \textbf{It failed.}
+
+That is normal. Most programs fail their first test, and a failed test is not bad news. It tells you
+exactly what to work on next.
+
+\section{Step 6: Measure, then fix}
+Remember the tip in chapter 8? The robot keeps moving for a moment between looking and stopping.
+Before you change anything, measure how much.\index{measuring} Change the 40 on line 16 to other
+speeds, and write down the gap each time:
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Speed (cm per second) & 10 & 20 & 40 & 60 \\ \midrule
+Gap in the simulator (cm) & 8.7 & 7.5 & 5.0 & 3.8 \\
+Time for the program (seconds) & 14.7 & 8.6 & 5.6 & 4.5 \\ \bottomrule
+\end{tabular}
+\end{center}
+
+There is a pattern: \textbf{the faster it goes, the further past the 10 cm it ends up.}\index{stopping distance} The
+sensor only looks about 16 times a second, and the robot cannot stop in no time at all. Even the
+slowest speed fails the test, and it takes almost 15 seconds.
+
+So how do people park a car? They drive at a normal speed while they are far away, and slow down
+more and more as they get close. The robot can do that too. It works out its speed from how far it
+still has to go:
+
+\begin{snippet}
+speed = (distance() - gap) * 2
+\end{snippet}
+
+\begin{center}
+\begin{tabular}{cccl}
+\toprule
+\code{distance()} & Still to go & \code{* 2} & Speed used \\ \midrule
+100 & 90 & 180 & 40, the fastest we allow \\
+30 & 20 & 40 & 40 \\
+20 & 10 & 20 & 20 \\
+12 & 2 & 4 & 5, the slowest we allow \\ \bottomrule
+\end{tabular}
+\end{center}
+
+Two limits keep the speed sensible.\index{min@\code{min()}}\index{max@\code{max()}} \code{min(40, speed)} gives
+the smaller of the two numbers, so the speed is never more than 40. \code{max(5, ...)} gives the
+larger, so it is never less than 5, and the robot does not creep forever.
+
+\prog{park3}
+\printed{park3}
+\shot[0.6\linewidth]{park_view}{Parked by the wall. The robot slowed down for the last few centimeters.}
+
+9.3 cm, between 9 and 11. \textbf{It passes the test}, and the program takes 6.8 seconds, less than half the time
+of the slowest version. Run it again: in the simulator you get exactly the same answer every time.
+
+This is feedback\index{feedback} again, the same idea as following the line in chapter 10: how far off
+you are decides what you do next.
+
+\section{Step 7: Try it on the real robot}
+The simulator is not the real world, so the test is not finished yet.
+
+\begin{careful}
+Use a real wall, or a big box that cannot move. Keep hands and feet out of the way. If the robot
+does not slow down, pick it up and press its button for a whole second.
+\end{careful}
+
+Put the robot about 1 meter from the wall, facing it. Send \code{park3} and run it. Measure the
+gap with a ruler, from the front of the robot to the wall. Do it five times, and write down your
+numbers:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\textbf{Try} & 1 & 2 & 3 & 4 & 5 \\ \hline
+\textbf{Gap (cm)} & \hspace{9mm} & \hspace{9mm} & \hspace{9mm} & \hspace{9mm} & \hspace{9mm} \\ \hline
+\textbf{Passed?} & & & & & \\ \hline
+\end{tabular}
+\end{center}
+
+If it fails, go back to step 6: measure what is different, and change one number at a time.
+\begin{itemize}
+  \item \textbf{It stops too far away, or crawls at the end.} Some robots are too weak to move at
+    5 cm per second. Try 8 instead of 5 on line 5.
+  \item \textbf{It always stops a little too close.} Ask for a bigger gap, such as 11, to make up
+    for it. That is calibrating\index{calibrating}, as you did in chapter 10.
+  \item \textbf{The numbers jump around.} The sensor sees soft things, such as curtains, badly.
+    Try a hard, flat wall.
+\end{itemize}
+
+\begin{trythis}
+  \item Park 25 cm from the wall. Does it pass a test of 24 to 26 cm?
+  \item Change the 2 on line 4 to 1, then 5, then 10. What happens to the gap and the time?
+  \item On the real robot, start only 4 cm from the wall. What happens? Change \code{drive_to_wall}
+    so that it backs away first when it is too close.
+  \item Park, turn around, and park at the wall behind the robot. You only need to add three lines.
+\end{trythis}
+
+\begin{learned}
+  \item Decide how you will test a program \emph{before} you write it.
+  \item A stub is a function that only pretends, so that you can check the order of the steps.
+  \item Build one piece at a time, and test each piece on its own.
+  \item A failed test tells you what to fix. Measure first, then change one thing.
+  \item Slowing down near the goal stops the robot more exactly.
+\end{learned}

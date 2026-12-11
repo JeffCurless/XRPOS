@@ -159,6 +159,13 @@ class Shooter:
         self.ticks(0.5)
         self.shoot("wave")
         self.program("maze", 400, "Maze", view=True)
+        self.load("park3")
+        self.play(1)
+        app.sim.robot.button = True
+        self.ticks(0.2)
+        app.sim.robot.button = False
+        self.ticks(400)
+        self.shoot("park_view", app.view)
 
         # A pretend robot.
         self.load("square")
