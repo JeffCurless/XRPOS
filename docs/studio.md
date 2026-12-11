@@ -79,7 +79,10 @@ rest: **Send** (store the program without running it), **Run at power-on**,
 Programs stay on the robot after it is switched off. They are ordinary picoOS
 files, such as `square.xpc`, named after your file and cut to 11 characters. In
 the shell, `prog list` shows them, `prog run square` runs one and `prog rm square`
-removes it. Only the compiled program is stored, so keep your `.py` file.
+removes it. Only the compiled program is stored, so keep your `.py` file. A compiled
+program can be up to 32 KB (XRPOS 0.5.2 or later; 4 KB before). The robot does not
+take a new program while one is running: **Send and run** stops it first, and
+**Send** says to stop it.
 
 **Help > Robot info...** asks the connected robot which XRPOS and picoOS it runs,
 which board and chip it has, and its battery voltage. If the battery is too low to
@@ -182,10 +185,14 @@ cannot be used, Studio leaves it out and says why in the output pane when it sta
 | `model.py`, `sim.py`, `world.py` | The simulated robot and its floor |
 | `link.py` | The connection to the robot, by USB or WiFi |
 | `app.py` | The window |
+| `dialogs.py` | The Help menu's windows: Robot functions, Robot info and About |
 | `icon.svg` | The icon. `icon.png` and `icon.ico` are made from it |
 | `../src/vm/xvm.c` | The interpreter on the robot; must match `vm.py` exactly |
 | `../src/xrp/net.c` | The robot's WiFi network and the `net` shell command |
 | `../src/apps/prog.c` | The `prog` shell command and the robot functions |
+
+[`program-pipeline.md`](program-pipeline.md) explains how a program is compiled, sent,
+stored, loaded and run, step by step.
 
 Run the tests. With gcc installed, they also build the robot's interpreter on
 the PC and compare it with `vm.py`:

@@ -22,7 +22,7 @@ from tkinter import ttk
 from unittest import mock
 
 from xrpstudio import app as studio
-from xrpstudio import world
+from xrpstudio import dialogs, world
 
 from .test_link import FakeLink
 
@@ -49,8 +49,9 @@ class Window(unittest.TestCase):
         self.addCleanup(self.close)
         self.root.withdraw()
         self.fake = SlowLink()
+        self.messagebox = mock.Mock()       # the app's dialogs, never shown
         for name, value in (("open_link", lambda: self.fake),
-                            ("messagebox", mock.Mock())):
+                            ("messagebox", self.messagebox)):
             patch = mock.patch.object(studio, name, value)
             patch.start()
             self.addCleanup(patch.stop)
@@ -122,7 +123,7 @@ class Window(unittest.TestCase):
         app.connect()
         self.wait_idle(app)
         app.editor.set('print("hi")\n')
-        ask = studio.messagebox.askokcancel
+        ask = self.messagebox.askokcancel
 
         def sent():
             return [line for line in self.fake.seen if line.startswith("prog put")]
@@ -165,7 +166,10 @@ class Window(unittest.TestCase):
 
     def test_robot_info(self):
         app = self.open()
-        state = lambda: app.help_menu.entrycget("Robot info...", "state")
+
+        def state():
+            return app.help_menu.entrycget("Robot info...", "state")
+
         self.assertEqual(state(), "disabled")
         app.connect()
         self.wait_idle(app)
@@ -188,15 +192,15 @@ class Window(unittest.TestCase):
 
     def test_about(self):
         app = self.open()
-        with mock.patch.object(studio, "webbrowser") as browser:
+        with mock.patch.object(dialogs, "webbrowser") as browser:
             app.about()
             win = self.toplevel("About XRP Studio")
-            self.assertIn(f"XRP Studio {studio.studio_version()}", self.texts(win))
+            self.assertIn(f"XRP Studio {dialogs.studio_version()}", self.texts(win))
             link = next(w for w in win.winfo_children()
-                        if isinstance(w, ttk.Label) and w.cget("text") == studio.REPO_URL)
+                        if isinstance(w, ttk.Label) and w.cget("text") == dialogs.REPO_URL)
             link.event_generate("<Button-1>")
-            browser.open.assert_called_once_with(studio.REPO_URL)
-        self.assertRegex(studio.studio_version(), r"^\d+\.\d+\.\d+$")
+            browser.open.assert_called_once_with(dialogs.REPO_URL)
+        self.assertRegex(dialogs.studio_version(), r"^\d+\.\d+\.\d+$")
 
     def play(self, app, source, speed, seconds):
         """Run a program on a pretend clock. Returns the line shown in each frame."""

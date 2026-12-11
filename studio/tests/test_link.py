@@ -28,7 +28,7 @@ class FakeLink:
     name = "pretend"
 
     def __init__(self, lose=(), corrupt=False, old_firmware=False, no_info=False,
-                 battery="7.21|on"):
+                 battery="7.21|on", max_size=32768):
         self.out: queue.Queue[bytes] = queue.Queue()
         self.files: dict[str, bytes] = {}
         self.seen: list[str] = []
@@ -38,6 +38,7 @@ class FakeLink:
         self.no_info = no_info              # XRPOS before 0.4.17
         self.battery = battery              # None: 0.4.17, which has no battery
         self.typed = b""
+        self.max_size = max_size            # 4096 before XRPOS 0.5.2
         self.busy = 0                       # stops needed before it is idle
         self.dead = False
 
@@ -79,7 +80,9 @@ class FakeLink:
             self.say(f"@net ok {cmd} on XRP-3F7A abcdefgh23 6 1")
             return
         reply = f"@prog ok {cmd}"
-        if cmd == "put":
+        if cmd == "put" and not 20 <= int(args[1]) <= self.max_size:
+            reply = "@prog err bad program size"
+        elif cmd == "put":
             self.rx_name, self.rx_size, self.rx = args[0], int(args[1]), b""
         elif cmd == "data":
             at = int(args[0])
@@ -141,6 +144,20 @@ class Link(unittest.TestCase):
         fake, robot = self.connect(corrupt=True)
         with self.assertRaisesRegex(LinkError, "damaged"):
             robot.send("square", self.DATA)
+        self.assertEqual(fake.files, {})
+
+    def test_too_big_for_old_firmware(self):
+        fake, robot = self.connect(max_size=4096)
+        with self.assertRaises(LinkError) as c:
+            robot.send("big", bytes(5000))
+        self.assertIn("update it", str(c.exception))
+        with self.assertRaises(LinkError) as c:     # a size it refuses for another reason
+            robot.send("big", bytes(10))
+        self.assertEqual(str(c.exception), "bad program size")
+        fake.max_size = 32768                       # new firmware: too big for any
+        with self.assertRaises(LinkError) as c:
+            robot.send("big", bytes(40000))
+        self.assertEqual(str(c.exception), "bad program size")
         self.assertEqual(fake.files, {})
 
     def test_old_firmware(self):

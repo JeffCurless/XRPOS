@@ -326,13 +326,29 @@ static const char *load(const char *name)
     int fd = vfs_open(file, VFS_O_RDONLY);
     if (fd < 0) { return "there is no program with that name"; }
 
+    /* The header gives the file's size: take only the memory it needs. */
     free_program();
-    s_vm   = (xvm_t *)kmalloc(sizeof(xvm_t));
-    s_data = (uint8_t *)kmalloc(XVM_MAX_FILE);
-    const char *err = "the robot is out of memory";
+    uint8_t     head[XVM_HEADER_SIZE];
+    uint32_t    size = 0u;
+    const char *err  = "cannot read the program";
+    if (vfs_read(fd, head, XVM_HEADER_SIZE) == (int)XVM_HEADER_SIZE) {
+        size = (uint32_t)head[6] | ((uint32_t)head[7] << 8);
+        err  = (size >= XVM_HEADER_SIZE && size <= XVM_MAX_FILE)
+               ? NULL : "the program file is damaged";
+    }
+    if (err == NULL) {
+        s_vm   = (xvm_t *)kmalloc(sizeof(xvm_t));
+        s_data = (uint8_t *)kmalloc(size);
+        err    = "the robot is out of memory";
+    }
     if (s_vm != NULL && s_data != NULL) {
-        int n = vfs_read(fd, s_data, XVM_MAX_FILE);
-        err = (n > 0) ? xvm_load(s_vm, s_data, (uint32_t)n) : "cannot read the program";
+        memcpy(s_data, head, XVM_HEADER_SIZE);
+        uint32_t rest  = size - XVM_HEADER_SIZE;
+        uint8_t  extra;                /* the file must end where it says */
+        bool     whole = (rest == 0u ||
+                          vfs_read(fd, s_data + XVM_HEADER_SIZE, rest) == (int)rest) &&
+                         vfs_read(fd, &extra, 1u) == 0;
+        err = whole ? xvm_load(s_vm, s_data, size) : "the program file is damaged";
     }
     (void)vfs_close(fd);
     if (err != NULL) { free_program(); }
@@ -369,6 +385,8 @@ const char *prog_start(const char *name, prog_when_t when)
 
 /* ---- receiving a program ------------------------------------------------ */
 
+#define E_FULL "the robot's storage is full: remove a program with prog rm"
+
 static uint8_t *s_rx;                  /* NULL = not receiving */
 static uint32_t s_rx_size, s_rx_len;
 static char     s_rx_name[NAME_MAX_LEN + 1u];
@@ -383,6 +401,10 @@ static const char *rx_begin(const char *name, uint32_t size)
     rx_end();
     if (!name_ok(name)) { return "bad program name"; }
     if (size < XVM_HEADER_SIZE || size > XVM_MAX_FILE) { return "bad program size"; }
+    /* Only one program in memory at a time: a big one needs much of the heap.
+     * A running program needs its own, and could not be replaced anyway. */
+    if (prog_is_running()) { return "a program is running: stop it first"; }
+    free_program();
     s_rx = (uint8_t *)kmalloc(size);
     if (s_rx == NULL) { return "the robot is out of memory"; }
     strcpy(s_rx_name, name);
@@ -431,13 +453,22 @@ static const char *rx_finish(uint32_t crc)
     kfree(vm);
     if (err != NULL) { return err; }
 
+    /* The new file is written beside the old one, which stays until the new
+     * one is whole: there must be room for all of it, even when replacing. */
+    if (fs_free_bytes() < s_rx_size) { return E_FULL; }
+
     char file[FS_NAME_MAX];
     file_name(file, s_rx_name);
     int fd = vfs_open(file, VFS_O_WRONLY | VFS_O_CREAT | VFS_O_TRUNC);
     if (fd < 0) { return "cannot save: the robot's 64 files may be full"; }
-    int wrote  = vfs_write(fd, s_rx, s_rx_size);
-    int closed = vfs_close(fd);        /* this writes the flash */
-    return (wrote == (int)s_rx_size && closed == 0) ? NULL : "saving to flash failed";
+    int wrote = vfs_write(fd, s_rx, s_rx_size);
+    if (wrote != (int)s_rx_size) {
+        /* fs_close() would keep the part written: drop the file instead. */
+        (void)fs_delete(file);
+        (void)vfs_close(fd);
+        return (wrote >= 0) ? E_FULL : "saving to flash failed";
+    }
+    return (vfs_close(fd) == 0) ? NULL : "saving to flash failed";   /* writes the flash */
 }
 
 /* ---- shell command ------------------------------------------------------ */
