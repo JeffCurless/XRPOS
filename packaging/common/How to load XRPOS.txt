@@ -1,0 +1,19 @@
+How to load XRPOS onto an XRP robot
+===================================
+
+XRPOS runs only on the XRP Beta controller (the SparkFun board with a
+Raspberry Pi Pico W). It does not work on the newer SparkFun XRP Controller.
+
+1. Switch the robot's battery off.
+2. Hold down the small white BOOTSEL button on the Pico W.
+3. While holding it, plug the USB cable into the computer. Then let go.
+4. A drive called RPI-RP2 appears, like a USB stick.
+5. Copy the file xrpos-picow-<version>.uf2 from this folder onto RPI-RP2.
+6. The drive disappears and the robot restarts with XRPOS. That is all.
+
+Programs already stored on the robot are kept.
+
+If the robot already runs XRPOS, type "update" in its shell to restart it
+into the RPI-RP2 drive without pressing BOOTSEL.
+
+Then open XRP Studio and press Connect.

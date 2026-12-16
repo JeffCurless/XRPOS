@@ -24,6 +24,8 @@ If the printer gives a page thickness, add it: `docs/book/build print 0.0025`. R
 after any change to the book.
 
 ## Start it
+Schools install it with the Windows or Linux installer: see [install.md](install.md).
+From a git checkout:
 ```bash
 python3 studio/xrpstudio.py
 ```

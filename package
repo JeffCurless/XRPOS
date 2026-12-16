@@ -1,0 +1,105 @@
+#!/usr/bin/bash
+# MIT License with Commons Clause
+#
+# Copyright (c) 2026 Jeff Curless
+#
+# Required Notice: Copyright (c) 2026 Jeff Curless.
+#
+# This software is licensed under the MIT License, subject to the Commons Clause
+# License Condition v1.0. You may use, copy, modify, and distribute this software,
+# but you may not sell the software itself, offer it as a paid service, or use it
+# in a product or service whose value derives substantially from the software
+# without prior written permission from the copyright holder.
+
+# package — make the install packages for XRP Studio + XRPOS firmware + book
+#
+# Usage:
+#   ./package           make kits/xrpos-<V>-linux.tar.gz and kits/xrpos_<V>_all.deb
+#   ./package release   the same, then publish GitHub release v<V> with them,
+#                       the .uf2 and the book.  GitHub then builds the Windows
+#                       installer (.github/workflows/windows-installer.yml)
+#                       and adds it to the release.
+#
+# Run ./build first: the firmware for this VERSION must be in kits/.
+
+cd "$(dirname "$0")" || exit 1
+set -e
+
+V="$(tr -d '[:space:]' < VERSION)"
+UF2="kits/xrpos-picow-$V.uf2"
+BOOK="docs/book/xrp-student-book.pdf"
+STAGE="builds/package"
+
+case "${1:-}" in
+    ""|release) ;;
+    *) echo "Usage: $0 [release]" >&2; exit 1 ;;
+esac
+
+[ -f "$UF2" ]  || { echo "ERROR: $UF2 not found — run ./build first" >&2; exit 1; }
+[ -f "$BOOK" ] || { echo "ERROR: $BOOK not found — run docs/book/build" >&2; exit 1; }
+
+# The parts every package holds: xrpstudio/ (with VERSION), firmware/, book/.
+parts() {   # parts <dir>
+    mkdir -p "$1/firmware" "$1/book"
+    cp -r studio/xrpstudio "$1/"
+    find "$1/xrpstudio" -name __pycache__ -prune -exec rm -rf {} +
+    cp VERSION "$1/xrpstudio/VERSION"
+    cp "$UF2" "packaging/common/How to load XRPOS.txt" "$1/firmware/"
+    cp "$BOOK" "$1/book/"
+}
+
+rm -rf "$STAGE"
+mkdir -p "$STAGE" kits
+
+# --- Linux tarball: per-user install, no sudo ---
+T="$STAGE/xrpos-$V"
+parts "$T"
+cp packaging/linux/install.sh packaging/linux/uninstall.sh packaging/linux/xrpstudio.desktop "$T/"
+cp LICENSE "$T/"
+tar -C "$STAGE" --owner=0 --group=0 -czf "kits/xrpos-$V-linux.tar.gz" "xrpos-$V"
+echo "Made kits/xrpos-$V-linux.tar.gz"
+
+# --- .deb: system-wide, for Debian, Ubuntu and Raspberry Pi OS ---
+D="$STAGE/deb"
+parts "$D/usr/share/xrpos"
+mkdir -p "$D/DEBIAN" "$D/usr/bin" "$D/usr/share/applications" \
+         "$D/usr/share/icons/hicolor/256x256/apps" "$D/usr/share/doc/xrpos"
+cat > "$D/usr/bin/xrpstudio" <<'LAUNCH'
+#!/bin/sh
+PYTHONPATH="/usr/share/xrpos${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m xrpstudio "$@"
+LAUNCH
+chmod 755 "$D/usr/bin/xrpstudio"
+sed "s|@EXEC@|xrpstudio|" packaging/linux/xrpstudio.desktop > "$D/usr/share/applications/xrpstudio.desktop"
+cp studio/xrpstudio/icon.png "$D/usr/share/icons/hicolor/256x256/apps/xrpstudio.png"
+cp LICENSE "$D/usr/share/doc/xrpos/copyright"
+cat > "$STAGE/changelog" <<CHANGES
+xrpos ($V) stable; urgency=low
+
+  * XRPOS $V.  See https://github.com/JeffCurless/XRPOS/commits/main
+
+ -- $(sed -n 's/^Maintainer: //p' packaging/linux/deb/control.in)  $(date -R)
+CHANGES
+gzip -9n < "$STAGE/changelog" > "$D/usr/share/doc/xrpos/changelog.gz"
+find "$D" -type d -exec chmod 755 {} +
+find "$D/usr/share" -type f -exec chmod 644 {} +
+size=$(du -sk "$D/usr" | cut -f1)
+sed -e "s/@VERSION@/$V/" -e "s/@SIZE@/$size/" packaging/linux/deb/control.in > "$D/DEBIAN/control"
+dpkg-deb --root-owner-group -Zxz --build "$D" "kits/xrpos_${V}_all.deb" >/dev/null
+echo "Made kits/xrpos_${V}_all.deb"
+if command -v lintian >/dev/null; then
+    lintian --tag-display-limit 0 "kits/xrpos_${V}_all.deb" || true     # advice only
+fi
+
+[ "${1:-}" = release ] || exit 0
+
+# --- GitHub release: commit and push first; the tag is made from the pushed main ---
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    echo "ERROR: commit your changes before making a release" >&2
+    exit 1
+fi
+gh release create "v$V" --title "XRPOS $V" --target "$(git rev-parse HEAD)" \
+    --notes "XRP Studio, XRPOS firmware and the student book, version $V.
+The Windows installer (xrpos-$V-windows-setup.exe) is added a few minutes after
+this release appears. See docs/install.md." \
+    "$UF2" "kits/xrpos-$V-linux.tar.gz" "kits/xrpos_${V}_all.deb" "$BOOK"
+echo "Release v$V is published; GitHub is now building the Windows installer."

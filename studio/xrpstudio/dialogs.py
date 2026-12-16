@@ -19,16 +19,20 @@ from tkinter import font, ttk
 
 from . import lang
 
-VERSION_FILE = Path(__file__).parents[2] / "VERSION"    # the XRPOS project's
+# The XRPOS project's VERSION: copied beside the package by ./package and the
+# Windows build, or at the top of a git checkout.
+VERSION_FILES = (Path(__file__).parent / "VERSION", Path(__file__).parents[2] / "VERSION")
 REPO_URL = "https://github.com/JeffCurless/XRPOS"
 
 
 def studio_version() -> str:
     """XRP Studio's version, which is that of the XRPOS project it came with."""
-    try:
-        return VERSION_FILE.read_text(encoding="utf-8").strip() or "unknown"
-    except OSError:
-        return "unknown"
+    for f in VERSION_FILES:
+        try:
+            return f.read_text(encoding="utf-8").strip() or "unknown"
+        except OSError:
+            continue
+    return "unknown"
 
 
 def robot_functions(root: tk.Tk, name_color: str) -> tk.Toplevel:

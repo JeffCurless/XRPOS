@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=XRP Studio
+Comment=Write programs for the XRP robot and try them in a simulator
+Exec=@EXEC@
+Icon=xrpstudio
+Terminal=false
+Categories=Education;Development;

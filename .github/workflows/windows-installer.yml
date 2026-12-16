@@ -1,0 +1,103 @@
+# MIT License with Commons Clause
+#
+# Copyright (c) 2026 Jeff Curless
+#
+# Required Notice: Copyright (c) 2026 Jeff Curless.
+#
+# This software is licensed under the MIT License, subject to the Commons Clause
+# License Condition v1.0. You may use, copy, modify, and distribute this software,
+# but you may not sell the software itself, offer it as a paid service, or use it
+# in a product or service whose value derives substantially from the software
+# without prior written permission from the copyright holder.
+
+# Build the Windows installer for a release made by `./package release`, and
+# add it to that release.  The firmware and book come from the release's
+# assets: the firmware is built on the Pi, not here.
+#
+# To build it again by hand: Actions > Windows installer > Run workflow, tag v0.5.3.
+
+name: Windows installer
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, such as v0.5.3"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyInstaller and pyserial
+        run: python -m pip install pyinstaller pyserial
+
+      - name: Version
+        run: |
+          V="$(tr -d '[:space:]' < VERSION)"
+          [ "v$V" = "$TAG" ] || { echo "VERSION $V does not match tag $TAG" >&2; exit 1; }
+          echo "V=$V" >> "$GITHUB_ENV"
+
+      - name: Studio tests
+        working-directory: studio
+        run: python -m unittest
+
+      - name: Firmware and book from the release
+        run: |
+          mkdir -p stage/firmware stage/book
+          gh release download "$TAG" -p "xrpos-picow-$V.uf2" -D stage/firmware
+          gh release download "$TAG" -p "xrp-student-book.pdf" -D stage/book
+          cp "packaging/common/How to load XRPOS.txt" stage/firmware/
+
+      - name: Freeze XRP Studio
+        run: |
+          cp VERSION studio/xrpstudio/VERSION
+          X=studio/xrpstudio
+          python -m PyInstaller --noconfirm --onedir --windowed \
+            --name "XRP Studio" --icon "$X/icon.ico" \
+            --paths studio \
+            --add-data "$X/examples;xrpstudio/examples" \
+            --add-data "$X/worlds;xrpstudio/worlds" \
+            --add-data "$X/icon.png;xrpstudio" \
+            --add-data "$X/VERSION;xrpstudio" \
+            --hidden-import serial.tools.list_ports \
+            --distpath stage --workpath build/pyinstaller \
+            studio/xrpstudio.py
+
+      - name: Installer
+        shell: pwsh             # Git bash would turn the /D options into paths
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc "/DAppVersion=$env:V" "/DStage=$env:GITHUB_WORKSPACE\stage" `
+                  "/DOutDir=$env:GITHUB_WORKSPACE\out" packaging\windows\xrpos.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xrpos-${{ env.V }}-windows-setup
+          path: out/*.exe
+
+      - name: Add it to the release
+        run: gh release upload "$TAG" out/xrpos-$V-windows-setup.exe --clobber

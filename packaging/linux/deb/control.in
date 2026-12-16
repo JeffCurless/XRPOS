@@ -1,0 +1,16 @@
+Package: xrpos
+Version: @VERSION@
+Architecture: all
+Maintainer: Jeff Curless <52426490+JeffCurless@users.noreply.github.com>
+Section: education
+Priority: optional
+Depends: python3 (>= 3.10), python3-tk, python3-serial
+Installed-Size: @SIZE@
+Homepage: https://github.com/JeffCurless/XRPOS
+Description: XRP Studio, XRPOS firmware and the student book
+ XRP Studio is a desktop app for students: they write a program in a small
+ part of Python, watch it run on a simulated XRP robot, then send it to the
+ real robot over USB or WiFi.
+ .
+ Also included: the XRPOS firmware for the XRP Beta controller, in
+ /usr/share/xrpos/firmware, and the student book in /usr/share/xrpos/book.

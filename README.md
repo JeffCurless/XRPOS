@@ -33,6 +33,12 @@ It also includes an on-robot test bed (`xrptest`) that checks each part.
 
 `docs/hardware.md` lists the Beta's pins.
 
+## Install
+To set up a computer for students (XRP Studio, the firmware and the book), download
+the installer for Windows or Linux from the
+[Releases page](https://github.com/JeffCurless/XRPOS/releases). See
+[`docs/install.md`](docs/install.md).
+
 ## Build
 Requirements: `gcc-arm-none-eabi`, `cmake` ≥ 3.18, and the Pico SDK at
 `~/workspace/pico-sdk` (or set `PICO_SDK_PATH`).
