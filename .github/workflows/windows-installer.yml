@@ -72,6 +72,7 @@ jobs:
         run: |
           cp VERSION studio/xrpstudio/VERSION
           X=studio/xrpstudio
+          # Work files go outside the checkout: build is the ./build script there.
           python -m PyInstaller --noconfirm --onedir --windowed \
             --name "XRP Studio" --icon "$X/icon.ico" \
             --paths studio \
@@ -80,7 +81,7 @@ jobs:
             --add-data "$X/icon.png;xrpstudio" \
             --add-data "$X/VERSION;xrpstudio" \
             --hidden-import serial.tools.list_ports \
-            --distpath stage --workpath build/pyinstaller \
+            --distpath stage --workpath "$RUNNER_TEMP/pyinstaller" \
             studio/xrpstudio.py
 
       - name: Installer
