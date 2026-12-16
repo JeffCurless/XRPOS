@@ -20,6 +20,7 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 import zlib
@@ -79,6 +80,7 @@ def python_trace(prog):
 
 @unittest.skipUnless(shutil.which("gcc") and (SRC / "vm" / "xvm.c").exists(),
                      "needs gcc and the firmware source")
+@unittest.skipIf(sys.platform == "win32", "MinGW gcc has no address or undefined sanitizer")
 class SameAsRobot(unittest.TestCase):
     tmp: Path
     exe: Path
