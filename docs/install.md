@@ -22,6 +22,19 @@ The Start menu gets an **XRP Studio** folder with **XRP Studio**, **XRP Student 
 and **XRPOS firmware** (the folder with the robot's firmware). To upgrade, run a newer
 installer. To remove it, use **Settings > Apps** and pick **XRP Studio**.
 
+### "Smart App Control blocked an app that may be unsafe"
+Some Windows 11 computers have **Smart App Control** turned on, usually ones where
+Windows was newly installed or reset; computers a school manages usually have it off.
+It blocks programs that are not signed, and unlike the message above it has no
+**Run anyway** button. XRP Studio is not signed, because a signing certificate costs
+money every year.
+
+To install it on such a computer, someone who may change its settings turns Smart App
+Control off: **Windows Security > App & browser control > Smart App Control settings > Off**.
+Microsoft says recent Windows updates allow turning it back on later; on older versions,
+turning it on again needs Windows to be reset. Decide whether that is acceptable for the
+computer before you turn it off.
+
 ## Linux, one user (no sudo)
 ```bash
 tar xzf xrpos-<version>-linux.tar.gz
