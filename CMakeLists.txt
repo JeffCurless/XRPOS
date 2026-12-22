@@ -46,6 +46,8 @@ set(PICOOS_DISPLAY_SHELL  OFF)
 set(PICOOS_LED_ENABLE     OFF)
 set(PICOOS_LED_SHELL      OFF)
 set(PICOOS_INCLUDE_DEMO_APPS OFF)
+# Bluetooth game controller (picoOS kernel/gamepad.c), for `drive`.
+set(PICOOS_GAMEPAD        ON)
 
 # Absolute paths are required — picoOS/src resolves relative paths against
 # its own source directory.  Everything that runs on the XRP lives in src/.
@@ -70,6 +72,7 @@ set(XRP_APP_SOURCES
     ${XRP_SRC}/apps/xrptest.c
     ${XRP_SRC}/apps/demos.c
     ${XRP_SRC}/apps/prog.c
+    ${XRP_SRC}/apps/drive.c
     ${XRP_SRC}/vm/xvm.c
 )
 set(PICOOS_APP_SOURCES ${XRP_LIB_SOURCES} ${XRP_APP_SOURCES})

@@ -125,6 +125,10 @@ void     xrp_request_stop(void);
 uint32_t xrp_stop_count(void);
 
 bool  board_is_button_pressed(void);
+/* board_button_peek — the button, without starting the XRP library: no gyro
+ *                     calibration, no control thread.  For code that only
+ *                     watches the button (the game controller's pair button). */
+bool  board_button_peek(void);
 /* board_wait_for_button — wait for press then release.  timeout_ms 0 = forever.
  *                         Returns false on timeout. */
 bool  board_wait_for_button(uint32_t timeout_ms);

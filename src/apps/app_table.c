@@ -16,6 +16,7 @@
 #include "xrptest.h"
 #include "demos.h"
 #include "prog.h"
+#include "drive.h"
 #include "xrp/net.h"
 #include "xrp/xrp_shell.h"
 #include "shell/shell.h"
@@ -38,4 +39,5 @@ void picoos_project_init(void)
     xrp_shell_register();
     net_init();
     prog_init();
+    drive_init();
 }

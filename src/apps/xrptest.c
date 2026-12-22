@@ -31,6 +31,8 @@
 #include "vmtest_prog.h"
 #include "vm/xvm.h"
 #include "xrp/net.h"
+#include "drive.h"
+#include "kernel/gamepad.h"
 #include "xrp/xrp.h"
 #include "kernel/syscall.h"
 #include "kernel/mem.h"
@@ -584,6 +586,95 @@ static tres_t t_net(void)
     return i.up ? T_PASS : fail("the network is not up");
 }
 
+/* ---- game controller --------------------------------------------------- */
+
+/* Wait up to ms for every bit of `want` to be pressed. */
+static bool wait_buttons(uint32_t want, uint32_t ms)
+{
+    uint32_t t0 = xrp_time_ms();
+    while (xrp_time_ms() - t0 < ms) {
+        gamepad_state_t g;
+        if (gamepad_get(&g) && (g.buttons & want) == want) { return true; }
+        sys_sleep(20);
+    }
+    return false;
+}
+
+/* Paired controller: connection, report rate, full stick travel, two buttons,
+ * and how soon a switched-off controller is noticed.  The motors stay off:
+ * driving is turned off for the test. */
+static tres_t t_gamepad_body(void)
+{
+    gamepad_info_t i;
+    gamepad_info(&i);
+    if (!i.paired) {
+        shell_println("  no controller paired: `drive pair`, or hold the XRP button 3 s");
+        return T_SKIP;
+    }
+    shell_print("  paired: %s, %s, %s\r\n", i.name[0] ? i.name : "(no name)",
+                i.le ? "LE" : "Classic", gamepad_kind_str(i.kind));
+
+    gamepad_state_t g;
+    if (!gamepad_get(&g)) {
+        shell_println("  >> switch the controller on (30 s)");
+        uint32_t t0 = xrp_time_ms();
+        while (!gamepad_get(&g) && xrp_time_ms() - t0 < 30000u) { sys_sleep(50); }
+        if (!g.connected) { return fail("the controller did not connect"); }
+    }
+    shell_println("  connected");
+
+    shell_println("  >> roll BOTH sticks around their edges for 5 s");
+    float lo[4] = { 0 }, hi[4] = { 0 };
+    uint32_t seq0 = g.seq, t0 = xrp_time_ms(), worst_gap = 0u;
+    while (xrp_time_ms() - t0 < 5000u) {
+        if (!gamepad_get(&g)) { return fail("the controller disconnected"); }
+        float v[4] = { g.lx, g.ly, g.rx, g.ry };
+        for (int k = 0; k < 4; k++) {
+            if (v[k] < lo[k]) { lo[k] = v[k]; }
+            if (v[k] > hi[k]) { hi[k] = v[k]; }
+        }
+        if (g.streaming && g.age_ms > worst_gap) { worst_gap = g.age_ms; }
+        sys_sleep(10);
+    }
+    uint32_t n = g.seq - seq0;
+    shell_print("  %u reports in 5 s (%u/s)%s", (unsigned)n, (unsigned)(n / 5u),
+                g.streaming ? ", streaming" : ", sent on change");
+    if (g.streaming) { shell_print(", worst gap %u ms", (unsigned)worst_gap); }
+    shell_print("\r\n  LX %+.2f..%+.2f  LY %+.2f..%+.2f  RX %+.2f..%+.2f  RY %+.2f..%+.2f\r\n",
+                D(lo[0]), D(hi[0]), D(lo[1]), D(hi[1]), D(lo[2]), D(hi[2]), D(lo[3]), D(hi[3]));
+    for (int k = 0; k < 4; k++) {
+        if (lo[k] > -0.8f || hi[k] < 0.8f) { return fail("a stick did not reach +-0.8"); }
+    }
+    if (n < 25u) { return fail("too few reports"); }
+
+    shell_println("  >> press A (the BOTTOM face button; B on a Switch controller)");
+    if (!wait_buttons(GP_BTN_A, 15000u)) { return fail("no bottom button"); }
+    shell_println("  >> press B (the RIGHT face button; A on a Switch controller)");
+    if (!wait_buttons(GP_BTN_B, 15000u)) { return fail("no right button"); }
+
+    shell_println("  >> switch the controller OFF (hold its Home/Xbox button) (30 s)");
+    t0 = xrp_time_ms();
+    uint32_t last = 0u;
+    while (xrp_time_ms() - t0 < 30000u) {
+        if (!gamepad_get(&g)) {
+            shell_print("  noticed %u ms after its last report\r\n", (unsigned)last);
+            return last <= 1500u ? T_PASS : fail("noticed too late (> 1.5 s)");
+        }
+        last = g.age_ms;
+        sys_sleep(10);
+    }
+    shell_println("  (still connected: switch-off not checked)");
+    return T_PASS;
+}
+
+static tres_t t_gamepad(void)
+{
+    bool was = drive_set_enabled(false);
+    tres_t r = t_gamepad_body();
+    (void)drive_set_enabled(was);
+    return r;
+}
+
 /* ---- table ------------------------------------------------------------- */
 
 static const test_t s_tests[] = {
@@ -594,6 +685,7 @@ static const test_t s_tests[] = {
     { "range",    t_range,    "ultrasonic at 10 cm and 30 cm",             false },
     { "vm",       t_vm,       "student program interpreter",               false },
     { "net",      t_net,      "the robot's own WiFi network starts",        false },
+    { "gamepad",  t_gamepad,  "game controller: sticks, buttons, switch-off", false },
     { "servo",    t_servo,    "servo 2 (lever) sweep",                     false },
     { "servo1",   t_servo1,   "servo 1 sweep (optional)",                  false },
     { "encoders", t_encoders, "push by hand: counts and direction",        false },
@@ -610,6 +702,7 @@ static const test_t s_tests[] = {
 static bool only_by_name(const char *name)
 {
     return strcmp(name, "servo1") == 0 || strcmp(name, "turncal") == 0 ||
+           strcmp(name, "gamepad") == 0 ||
            strcmp(name, "turnlog") == 0;
 }
 
