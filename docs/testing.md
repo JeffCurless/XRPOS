@@ -28,6 +28,7 @@ The shell stays usable while tests run, so `stop` (all motors off) or
 | range | Object at 10 cm, then 30 cm | HC-SR04 distance (median of 7) | within ±3 cm |
 | vm | — | The student program interpreter runs a built-in program | printed text matches |
 | net | — | The robot's own WiFi network starts; it is turned off again if it was off | the network is up |
+| gamepad | A paired controller (not run by `all`) | Connects; both sticks rolled round their edges for 5 s; bottom and right face buttons; then switched off. Driving is turned off during the test, so the wheels stay still | every axis reaches ±0.8; ≥ 25 reports in 5 s; both buttons seen; switch-off noticed within 1.5 s of the last report |
 | servo | — | Servo 2 (the lever) sweeps 0/90/180/90 | person confirms with the button |
 | servo1 | — | Same for Servo 1 (not run by `all`) | person confirms |
 | encoders | Pushed 20 cm by hand | Counts and sign for each side | both sides > +5 cm |

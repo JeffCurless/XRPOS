@@ -127,6 +127,9 @@ The network is now there whenever the robot is on. Each session:
 The shell command is `net` (`net help`). The settings are in `net.txt` on the robot, as
 plain text.
 
+One computer works with one robot at a time. XRP Fleet Studio ([fleet.md](fleet.md)), a
+design, not built yet, is for several robots on one computer.
+
 **Robot > Run at power-on** stores the program on the robot as `main`. From then on the
 robot runs it by itself every time it is switched on or restarted, with or without
 a computer, as MicroPython does with `main.py`. A file named `main.py` sent with

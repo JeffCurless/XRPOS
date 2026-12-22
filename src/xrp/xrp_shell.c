@@ -22,6 +22,7 @@
 
 #include "xrp/xrp.h"
 #include "xrp/xrp_shell.h"
+#include "kernel/gamepad.h"
 #include "kernel/syscall.h"
 #include "shell/shell.h"
 
@@ -107,6 +108,7 @@ static void usage(void)
     shell_println("xrp batt | button | led <0|1>");
     shell_println("xrp drive <cm> [effort=0.5]");
     shell_println("xrp turn <deg> [effort=0.5] [enc]");
+    shell_println("xrp gamepad [n=1]          game controller sticks and buttons");
     shell_println("stop                       stop all motors");
 }
 
@@ -228,6 +230,21 @@ static int cmd_xrp(int argc, char **argv)
         shell_print("turn %.1f deg (%s): %s  imu turned %.1f\r\n", D(deg),
                     use_imu ? "imu" : "enc", ok ? "done" : "TIMEOUT",
                     D(imu_get_yaw() - y0));
+    } else if (strcmp(sub, "gamepad") == 0) {
+        uint32_t n = argu(argc, argv, 2, 1u);
+        for (uint32_t i = 0; i < n; i++) {
+            gamepad_state_t g;
+            if (gamepad_get(&g)) {
+                shell_print("gamepad L %+.2f %+.2f  R %+.2f %+.2f  T %.2f %.2f  buttons 0x%05X  age %u ms\r\n",
+                            D(g.lx), D(g.ly), D(g.rx), D(g.ry), D(g.lt), D(g.rt),
+                            (unsigned)g.buttons, (unsigned)g.age_ms);
+            } else {
+                gamepad_info_t gi;
+                gamepad_info(&gi);
+                shell_print("gamepad %s\r\n", gamepad_link_str(gi.link));
+            }
+            if (i + 1u < n) { sys_sleep(200); }
+        }
     } else if (strcmp(sub, "stop") == 0) {
         xrp_stop_all();
     } else {

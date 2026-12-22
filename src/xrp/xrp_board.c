@@ -171,6 +171,20 @@ bool board_is_button_pressed(void)
     return !gpio_get(XRP_PIN_BUTTON);
 }
 
+bool board_button_peek(void)
+{
+    static volatile bool s_ready;
+    if (!s_ready) {
+        /* The same set-up xrp_init() does; doing it twice is harmless. */
+        gpio_init(XRP_PIN_BUTTON);
+        gpio_set_dir(XRP_PIN_BUTTON, GPIO_IN);
+        gpio_pull_up(XRP_PIN_BUTTON);
+        busy_wait_us_32(10);        /* let the pull-up charge the line */
+        s_ready = true;
+    }
+    return !gpio_get(XRP_PIN_BUTTON);
+}
+
 bool board_wait_for_button(uint32_t timeout_ms)
 {
     xrp_init();
