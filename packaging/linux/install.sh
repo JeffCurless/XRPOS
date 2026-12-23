@@ -51,7 +51,7 @@ cp xrpstudio/icon.png "$DATA/icons/hicolor/256x256/apps/xrpstudio.png"
 command -v update-desktop-database >/dev/null && update-desktop-database "$DATA/applications" 2>/dev/null || true
 
 echo "XRP Studio $VERSION is installed."
-echo "  Start it from the menu (Education), or type: xrpstudio"
+echo "  Start it from the menu (Programming), or type: xrpstudio"
 echo "  Firmware: $DEST/firmware"
 echo "  Book:     $DEST/book"
 

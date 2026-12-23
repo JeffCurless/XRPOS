@@ -1,0 +1,24 @@
+XRP Studio for Windows, without an installer
+============================================
+
+Use this package when Windows blocks the XRP Studio installer.
+
+1. If you are reading this inside the .zip file, close it. Right-click the
+   .zip file, choose Extract All, and open the new folder.
+2. If the computer has no Python 3.10 or newer, get Python 3.13 from
+   https://www.python.org/downloads/windows/ ("Windows installer (64-bit)").
+   On its first page, untick "Use admin privileges when installing py.exe",
+   then choose Install Now.
+3. Double-click "XRP Studio" (XRP Studio.pyw).
+
+Nothing else is needed: the part that talks to the robot over USB is included.
+
+If a double-click does not start it, right-click an empty part of this folder,
+choose Open in Terminal, and type:
+
+    py "XRP Studio.pyw"
+
+The firmware folder has the robot's firmware and how to load it.
+The book folder has the student book.
+To upgrade, extract the newer .zip and delete this folder. Save your own
+programs somewhere else, such as Documents. To remove it, delete this folder.

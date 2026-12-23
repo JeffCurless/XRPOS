@@ -14,13 +14,15 @@
 # package — make the install packages for XRP Studio + XRPOS firmware + book
 #
 # Usage:
-#   ./package           make kits/xrpos-<V>-linux.tar.gz and kits/xrpos_<V>_all.deb
+#   ./package           make kits/xrpos-<V>-linux.tar.gz, kits/xrpos_<V>_all.deb
+#                       and kits/xrpos-<V>-windows.zip (Studio without an .exe)
 #   ./package release   the same, then publish GitHub release v<V> with them,
 #                       the .uf2 and the book.  GitHub then builds the Windows
 #                       installer (.github/workflows/windows-installer.yml)
 #                       and adds it to the release.
 #
 # Run ./build first: the firmware for this VERSION must be in kits/.
+# The first run downloads pyserial for the .zip and keeps it in builds/.
 
 cd "$(dirname "$0")" || exit 1
 set -e
@@ -29,6 +31,11 @@ V="$(tr -d '[:space:]' < VERSION)"
 UF2="kits/xrpos-picow-$V.uf2"
 BOOK="docs/book/xrp-student-book.pdf"
 STAGE="builds/package"
+
+# pyserial for the Windows .zip, from PyPI.  A new version needs its new hash.
+PYSERIAL="pyserial-3.5-py2.py3-none-any.whl"
+PYSERIAL_URL="https://files.pythonhosted.org/packages/07/bc/587a445451b253b285629263eb51c2d8e9bcea4fc97826266d186f96f558/$PYSERIAL"
+PYSERIAL_SHA256="c4451db6ba391ca6ca299fb3ec7bae67a5c55dde170964c7a14ceefec02f2cf0"
 
 case "${1:-}" in
     ""|release) ;;
@@ -90,6 +97,25 @@ if command -v lintian >/dev/null; then
     lintian --tag-display-limit 0 "kits/xrpos_${V}_all.deb" || true     # advice only
 fi
 
+# --- Windows .zip: Studio as plain Python, for PCs where Smart App Control
+#     blocks the unsigned installer.  It must hold no .exe, .bat or shortcut. ---
+WHEEL="builds/$PYSERIAL"
+wheel_ok() { echo "$PYSERIAL_SHA256  $WHEEL" | sha256sum --check --status 2>/dev/null; }
+if ! wheel_ok; then
+    curl -fsSL -o "$WHEEL" "$PYSERIAL_URL" || { echo "ERROR: cannot download pyserial" >&2; exit 1; }
+    wheel_ok || { echo "ERROR: $WHEEL is not the expected file" >&2; exit 1; }
+fi
+W="$STAGE/xrpos-$V-windows"
+parts "$W"
+cp "packaging/windows/XRP Studio.pyw" LICENSE "$W/"
+sed 's/$/\r/' "packaging/windows/Read me first.txt" > "$W/Read me first.txt"
+unzip -q "$WHEEL" 'serial/*' -d "$W"
+cp packaging/windows/pyserial-LICENSE.txt "$W/serial/LICENSE.txt"
+ZIP="$PWD/kits/xrpos-$V-windows.zip"
+rm -f "$ZIP"
+(cd "$STAGE" && zip -qrX "$ZIP" "xrpos-$V-windows")
+echo "Made kits/xrpos-$V-windows.zip"
+
 [ "${1:-}" = release ] || exit 0
 
 # --- GitHub release: commit and push first; the tag is made from the pushed main ---
@@ -101,5 +127,6 @@ gh release create "v$V" --title "XRPOS $V" --target "$(git rev-parse HEAD)" \
     --notes "XRP Studio, XRPOS firmware and the student book, version $V.
 The Windows installer (xrpos-$V-windows-setup.exe) is added a few minutes after
 this release appears. See docs/install.md." \
-    "$UF2" "kits/xrpos-$V-linux.tar.gz" "kits/xrpos_${V}_all.deb" "$BOOK"
+    "$UF2" "kits/xrpos-$V-linux.tar.gz" "kits/xrpos_${V}_all.deb" \
+    "kits/xrpos-$V-windows.zip" "$BOOK"
 echo "Release v$V is published; GitHub is now building the Windows installer."
