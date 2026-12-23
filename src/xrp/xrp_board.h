@@ -137,6 +137,12 @@ void  board_led_blink(uint32_t times, uint32_t period_ms);
 float board_get_battery_voltage(void);
 bool  board_are_motors_powered(void);
 
+/* The library's short lock, held with interrupts off across both cores.  Only
+ * for a few instructions: no sleeping, printing or library calls inside, and
+ * it does not nest.  xrp_unlock() takes what xrp_lock() returned. */
+uint32_t xrp_lock(void);
+void     xrp_unlock(uint32_t irq);
+
 /* Shared ADC read (12-bit), serialised across threads and cores. */
 uint16_t xrp_adc_read(uint32_t channel);
 

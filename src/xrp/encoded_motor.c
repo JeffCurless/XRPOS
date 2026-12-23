@@ -53,11 +53,20 @@ void encoded_motor_init(xrp_encoded_motor_t *m, const char *name,
     m->prev_counts = encoder_get_raw(&m->enc);
 }
 
+/* Leave speed control and set the output, as one step: see
+ * encoded_motor_update(). */
+static void set_open_loop(xrp_encoded_motor_t *m, float effort)
+{
+    uint32_t irq = xrp_lock();
+    m->speed_ctl = false;
+    motor_set_effort(&m->motor, effort);
+    xrp_unlock(irq);
+}
+
 void encoded_motor_set_effort(xrp_encoded_motor_t *m, float effort)
 {
     xrp_init();
-    m->speed_ctl = false;
-    motor_set_effort(&m->motor, effort);
+    set_open_loop(m, effort);
     if (effort != 0.0f) { xrp_feed(); }
 }
 
@@ -70,9 +79,8 @@ void encoded_motor_set_speed(xrp_encoded_motor_t *m, float rpm)
 {
     xrp_init();
     if (rpm == 0.0f) {
-        m->speed_ctl  = false;
+        set_open_loop(m, 0.0f);
         m->target_rpm = 0.0f;
-        motor_set_effort(&m->motor, 0.0f);
         return;
     }
     if (!m->speed_ctl) { pid_reset(&m->speed_pid); }
@@ -129,6 +137,12 @@ void encoded_motor_update(xrp_encoded_motor_t *m, float dt_s)
         float target = m->target_rpm;
         float ff = m->kV * target + ((target > 0.0f) ? m->kS : -m->kS);
         float fb = pid_update(&m->speed_pid, target - m->rpm, dt_s);
-        motor_set_effort(&m->motor, ff + fb);
+
+        /* The sums above take a while, and a thread on the other core may have
+         * stopped the motor meanwhile.  Look again and write as one step, or
+         * the old effort would start it again with nothing left to stop it. */
+        uint32_t irq = xrp_lock();
+        if (m->speed_ctl) { motor_set_effort(&m->motor, ff + fb); }
+        xrp_unlock(irq);
     }
 }

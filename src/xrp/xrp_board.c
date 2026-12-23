@@ -40,12 +40,22 @@ xrp_encoded_motor_t xrp_motor4;
 /* Init state: 0 = not started, 1 = in progress, 2 = ready. */
 static volatile uint32_t s_state = 0u;
 
-/* Short critical sections (init flag, ADC mux) use one of the SDK's
+/* Short critical sections (init flag, ADC mux, motor output) use one of the SDK's
  * *striped* hardware spinlocks, which are shared by design, so XRPOS does
  * not consume any of the 8 scarce claim-free locks picoOS budgets for. */
 static spin_lock_t *lib_lock(void)
 {
     return spin_lock_instance(PICO_SPINLOCK_ID_STRIPED_FIRST);
+}
+
+uint32_t xrp_lock(void)
+{
+    return spin_lock_blocking(lib_lock());
+}
+
+void xrp_unlock(uint32_t irq)
+{
+    spin_unlock(lib_lock(), irq);
 }
 
 /* Start-up trace: prints each init step and pauses so USB flushes it. */
@@ -70,10 +80,10 @@ uint32_t xrp_time_ms(void)
 
 uint16_t xrp_adc_read(uint32_t channel)
 {
-    uint32_t irq = spin_lock_blocking(lib_lock());
+    uint32_t irq = xrp_lock();
     adc_select_input(channel);
     uint16_t v = adc_read();
-    spin_unlock(lib_lock(), irq);
+    xrp_unlock(irq);
     return v;
 }
 
@@ -86,10 +96,10 @@ void xrp_init(void)
 {
     if (s_state == 2u) { return; }
 
-    uint32_t irq = spin_lock_blocking(lib_lock());
+    uint32_t irq = xrp_lock();
     bool mine = (s_state == 0u);
     if (mine) { s_state = 1u; }
-    spin_unlock(lib_lock(), irq);
+    xrp_unlock(irq);
 
     if (!mine) {
         /* Another thread is initialising: wait for it. */

@@ -91,6 +91,8 @@ void demo_avoid(void *arg)
         if (d >= 0.0f && d < 20.0f) {
             shell_print("[avoid] obstacle at %.1f cm\r\n", D(d));
             drivetrain_straight(-5.0f, 0.4f, 2000u);
+            /* The turn only sees a `stop` typed after it begins. */
+            if (xrp_stop_count() != stops) { break; }
             drivetrain_turn(-90.0f, 0.5f, 3000u, true);
         } else {
             drivetrain_set_effort(0.4f, 0.4f);

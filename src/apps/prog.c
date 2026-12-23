@@ -92,6 +92,8 @@ void prog_stop(void)
     s_stop = true;
 }
 
+#define LAST_RUNNING "running"         /* s_last until the program ends */
+
 static void note_last(const char *what)
 {
     strncpy(s_last, what, sizeof(s_last) - 1u);
@@ -116,6 +118,13 @@ static bool should_stop(void)
     uint32_t limit = (s_vm->flags & XVM_FLAG_USES_BUTTON) ? LONG_PRESS_MS : PRESS_MS;
     if (s_started && down && s_down_ms >= limit) { s_stop = true; }
     return s_stop;
+}
+
+/* move_cancelled — what straight() and turn() poll.  It stays registered if the
+ * program is killed, and must not cancel anyone else's moves then. */
+static bool move_cancelled(void)
+{
+    return prog_is_running() && should_stop();
 }
 
 /* Let time pass.  The wheels keep doing what they were told, so feed the motor
@@ -265,7 +274,7 @@ static void prog_thread(void *arg)
         s_was_down = false;
         s_started  = true;
         shell_print("\r@prog start %s\r\n", s_name);
-        drivetrain_set_cancel(should_stop);
+        drivetrain_set_cancel(move_cancelled);
         r = xvm_run(s_vm, &host);
         drivetrain_set_cancel(NULL);
         xrp_stop_all();
@@ -367,17 +376,21 @@ const char *prog_start(const char *name, prog_when_t when)
     s_started    = false;
     s_was_down   = false;
     s_stop_count = xrp_stop_count();
-    note_last("running");
+    note_last(LAST_RUNNING);
 
     uint32_t pid = task_alloc_pid(PID_RANGE_RUN);
     pcb_t *proc = task_create_process("prog", pid);
-    if (proc == NULL) { return "too many apps are running"; }
+    if (proc == NULL) {
+        note_last("did not start");
+        return "too many apps are running";
+    }
     s_serial = task_process_serial(pid);
     s_pid    = pid;                    /* before the thread can clear it */
     if (task_create_thread(proc, "prog", prog_thread, NULL,
                            PROG_PRIORITY, PROG_STACK) == NULL) {
         s_pid = 0u;
         task_free_process(proc);
+        note_last("did not start");
         return "the robot is out of memory";
     }
     return NULL;
@@ -504,6 +517,8 @@ static int cmd_prog(int argc, char **argv)
         prog_stop();
     } else if (strcmp(sub, "status") == 0) {
         bool run = prog_is_running();
+        /* A program that ends by itself says how; a killed one cannot. */
+        if (!run && strcmp(s_last, LAST_RUNNING) == 0) { note_last("killed"); }
         shell_print("@prog ok status %s %s: %s\r\n", run ? "running" : "idle",
                     s_name[0] != '\0' ? s_name : "-", s_last);
         return 0;

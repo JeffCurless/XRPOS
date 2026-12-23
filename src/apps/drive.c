@@ -83,6 +83,7 @@ static bool           s_hold_fired;
 static uint32_t       s_down_at;
 static bool           s_led_mine;       /* the LED shows our state           */
 static bool           s_led_on;
+static bool           s_led_stale;      /* a program may have changed the LED */
 static uint32_t       s_blink_at;
 
 bool drive_set_enabled(bool on)
@@ -114,9 +115,10 @@ static void halt(void)
 
 static void led(bool on)
 {
-    if (on != s_led_on) {
+    if (on != s_led_on || s_led_stale) {
         board_led_set(on);
         s_led_on = on;
+        s_led_stale = false;
     }
 }
 
@@ -218,7 +220,7 @@ static void drive_thread(void *arg)
         if (running) {
             s_was_down = false;           /* the program owns the button and LED */
             s_hold_fired = false;
-            s_led_mine = false;
+            s_led_stale = true;
             s_active = false;             /* the program owns the wheels */
             s_latched = true;
             continue;
