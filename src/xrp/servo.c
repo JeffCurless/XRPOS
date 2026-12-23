@@ -13,8 +13,8 @@
  */
 
 /*
- * servo.c — 50 Hz servo PWM.  Both servo pins (GPIO 16/17) share PWM
- * slice 0, which runs with a 1 us tick and a 20 ms period.
+ * servo.c — 50 Hz servo PWM.  Each servo's PWM slice runs with a 1 us tick
+ * and a 20 ms period.  On the Beta both pins share one slice.
  */
 
 #include "xrp/servo.h"

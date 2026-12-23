@@ -13,13 +13,13 @@
  */
 
 /*
- * motor.h — one DRV8835 H-bridge channel in PHASE/ENABLE mode.
+ * motor.h — one H-bridge channel: a DRV8835 in PHASE/ENABLE mode on the Beta,
+ *           a DRV8411A with PWM on both inputs on the RP2350 controller.
+ *           xrp_board.h says what IN1 and IN2 are on each.
  *
- * PHASE (plain GPIO) selects direction; ENABLE carries the PWM duty.
  * Effort is -1.0 .. +1.0, positive = robot forward after the flip is applied.
- *
- * Note: in PHASE/ENABLE mode the DRV8835 brakes (both low-side FETs on) when
- * ENABLE is low; there is no coast state, so motor_coast() == motor_brake().
+ * Effort 0 brakes.  The Beta's driver has no coast state in this mode, so
+ * there motor_coast() brakes too.
  */
 
 #ifndef XRP_MOTOR_H
@@ -29,14 +29,14 @@
 #include <stdint.h>
 
 typedef struct {
-    uint8_t  phase_pin;
-    uint8_t  enable_pin;
+    uint8_t  in1_pin;
+    uint8_t  in2_pin;
     bool     flip;
     uint16_t wrap;
     volatile float effort;
 } xrp_motor_t;
 
-void  motor_init(xrp_motor_t *m, uint32_t phase_pin, uint32_t enable_pin, bool flip);
+void  motor_init(xrp_motor_t *m, uint32_t in1_pin, uint32_t in2_pin, bool flip);
 void  motor_set_effort(xrp_motor_t *m, float effort);
 float motor_get_effort(const xrp_motor_t *m);
 void  motor_brake(xrp_motor_t *m);

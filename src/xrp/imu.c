@@ -72,15 +72,18 @@ bool xrp_i2c_read_reg(uint8_t addr, uint8_t reg, uint8_t *data, uint32_t len)
     return rc == (int)len;
 }
 
+/* The address that answered: imu_who_am_i() finds it. */
+static uint8_t s_addr = XRP_IMU_ADDR;
+
 static bool write1(uint8_t reg, uint8_t val)
 {
-    return xrp_i2c_write_reg(XRP_IMU_ADDR, reg, &val, 1u);
+    return xrp_i2c_write_reg(s_addr, reg, &val, 1u);
 }
 
 static bool read_vec(uint8_t reg, float scale, float out[3])
 {
     uint8_t b[6];
-    if (!xrp_i2c_read_reg(XRP_IMU_ADDR, reg, b, 6u)) { return false; }
+    if (!xrp_i2c_read_reg(s_addr, reg, b, 6u)) { return false; }
     for (int i = 0; i < 3; i++) {
         int16_t v = (int16_t)((uint16_t)b[2 * i] | ((uint16_t)b[2 * i + 1] << 8));
         out[i] = (float)v * scale;
@@ -91,7 +94,10 @@ static bool read_vec(uint8_t reg, float scale, float out[3])
 uint8_t imu_who_am_i(void)
 {
     uint8_t id = 0u;
-    if (!xrp_i2c_read_reg(XRP_IMU_ADDR, REG_WHO_AM_I, &id, 1u)) { return 0u; }
+    if (xrp_i2c_read_reg(s_addr, REG_WHO_AM_I, &id, 1u)) { return id; }
+    uint8_t other = (s_addr == XRP_IMU_ADDR) ? XRP_IMU_ADDR_ALT : XRP_IMU_ADDR;
+    if (!xrp_i2c_read_reg(other, REG_WHO_AM_I, &id, 1u)) { return 0u; }
+    s_addr = other;
     return id;
 }
 

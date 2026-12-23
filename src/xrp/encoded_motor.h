@@ -44,7 +44,7 @@ typedef struct {
 } xrp_encoded_motor_t;
 
 void    encoded_motor_init(xrp_encoded_motor_t *m, const char *name,
-                           uint32_t phase_pin, uint32_t enable_pin,
+                           uint32_t in1_pin, uint32_t in2_pin,
                            uint32_t enc_pin_a, bool flip);
 void    encoded_motor_set_effort(xrp_encoded_motor_t *m, float effort);
 float   encoded_motor_get_effort(const xrp_encoded_motor_t *m);

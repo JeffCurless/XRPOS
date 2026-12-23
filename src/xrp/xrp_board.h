@@ -13,13 +13,14 @@
  */
 
 /*
- * xrp_board.h — XRP Beta controller (Pico W) pin map, robot constants, and
+ * xrp_board.h — pin maps of the two XRP controllers, robot constants, and
  *               board-level services (init, button, LED, battery).
  *
  * Every pin number and physical constant lives here, in one place.
  * Sources (see docs/hardware.md):
  *   - MicroPython ports/rp2/boards/SPARKFUN_XRP_CONTROLLER_BETA/pins.csv
- *   - SparkFun XRP Controller (Beta) hardware overview
+ *     and SPARKFUN_XRP_CONTROLLER/pins.csv
+ *   - SparkFun XRP Controller hardware overviews (Beta and RP2350)
  *   - Open-STEM/XRP_MicroPython XRPLib (defaults.py, encoded_motor.py, ...)
  */
 
@@ -29,20 +30,100 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* The controller this build is for.  `prog info` reports it to XRP Studio. */
+/* CMakeLists.txt sets XRP_BOARD_RP2350 to 1 for the SparkFun XRP Controller
+ * (RP2350) and 0 for the XRP Beta (Pico W). */
+#ifndef XRP_BOARD_RP2350
+#error "XRP_BOARD_RP2350 is not set: build with CMakeLists.txt"
+#endif
+
+/* XRP_BOARD_NAME: the controller this build is for.  `prog info` reports it to
+ * XRP Studio.
+ *
+ * Motors: IN1 and IN2 are the driver's two inputs for one motor.
+ *   Beta    DRV8835 in PHASE/ENABLE mode: IN1 = PHASE (direction, plain GPIO),
+ *           IN2 = ENABLE (PWM speed; low = brake).
+ *   RP2350  DRV8411A: PWM on both.  Both high = brake, both low = coast.
+ * Encoders: B = A + 1 (the PIO program reads 2 adjacent pins), and all of them
+ * below GPIO 32, so one PIO block can serve them. */
+#if XRP_BOARD_RP2350
+
+#define XRP_BOARD_NAME  "SparkFun XRP Controller (RP2350)"
+
+#define XRP_MOTOR_DUAL_PWM        1
+#define XRP_PIN_MOTOR_L_IN1      34u
+#define XRP_PIN_MOTOR_L_IN2      35u
+#define XRP_PIN_MOTOR_R_IN1      32u
+#define XRP_PIN_MOTOR_R_IN2      33u
+#define XRP_PIN_MOTOR_3_IN1      20u
+#define XRP_PIN_MOTOR_3_IN2      21u
+#define XRP_PIN_MOTOR_4_IN1      10u
+#define XRP_PIN_MOTOR_4_IN2      11u
+
+#define XRP_PIN_ENC_L_A          30u
+#define XRP_PIN_ENC_R_A          24u
+#define XRP_PIN_ENC_3_A          22u
+#define XRP_PIN_ENC_4_A           2u
+
+#define XRP_PIN_SERVO_1           6u
+#define XRP_PIN_SERVO_2           9u   /* kit servo (the lever) is on Servo 2 */
+
+#define XRP_PIN_I2C_SDA          38u   /* I2C1: IMU and the Qwiic 1 connector */
+#define XRP_PIN_I2C_SCL          39u
+
+#define XRP_PIN_RANGE_TRIGGER     0u
+#define XRP_PIN_RANGE_ECHO        1u
+
+#define XRP_PIN_LINE_L           44u   /* the RP2350B's ADC0 is GPIO 40 */
+#define XRP_PIN_LINE_R           45u
+#define XRP_ADC_LINE_L            4u
+#define XRP_ADC_LINE_R            5u
+
+#define XRP_PIN_BUTTON           36u   /* active low, internal pull-up */
+#define XRP_PIN_VIN_MEASURE      46u
+#define XRP_ADC_VIN               6u
+
+#else /* XRP Beta */
+
 #define XRP_BOARD_NAME  "XRP Beta controller (Pico W)"
 
-/* ---- Motors: DRV8835 in PHASE/ENABLE mode ------------------------------- */
-/* PHASE = direction (plain GPIO), ENABLE = PWM speed.  ENABLE low = brake.   */
-#define XRP_PIN_MOTOR_L_PHASE     6u
-#define XRP_PIN_MOTOR_L_ENABLE    7u
-#define XRP_PIN_MOTOR_R_PHASE    14u
-#define XRP_PIN_MOTOR_R_ENABLE   15u
-#define XRP_PIN_MOTOR_3_PHASE     2u
-#define XRP_PIN_MOTOR_3_ENABLE    3u
-#define XRP_PIN_MOTOR_4_PHASE    10u
-#define XRP_PIN_MOTOR_4_ENABLE   11u
+#define XRP_MOTOR_DUAL_PWM        0
+#define XRP_PIN_MOTOR_L_IN1       6u
+#define XRP_PIN_MOTOR_L_IN2       7u
+#define XRP_PIN_MOTOR_R_IN1      14u
+#define XRP_PIN_MOTOR_R_IN2      15u
+#define XRP_PIN_MOTOR_3_IN1       2u
+#define XRP_PIN_MOTOR_3_IN2       3u
+#define XRP_PIN_MOTOR_4_IN1      10u
+#define XRP_PIN_MOTOR_4_IN2      11u
 
+#define XRP_PIN_ENC_L_A           4u
+#define XRP_PIN_ENC_R_A          12u
+#define XRP_PIN_ENC_3_A           0u
+#define XRP_PIN_ENC_4_A           8u
+
+#define XRP_PIN_SERVO_1          16u
+#define XRP_PIN_SERVO_2          17u   /* kit servo (the lever) is on Servo 2 */
+
+#define XRP_PIN_I2C_SDA          18u   /* I2C1: IMU and the Qwiic connector */
+#define XRP_PIN_I2C_SCL          19u
+
+#define XRP_PIN_RANGE_TRIGGER    20u
+#define XRP_PIN_RANGE_ECHO       21u
+
+#define XRP_PIN_LINE_L           26u
+#define XRP_PIN_LINE_R           27u
+#define XRP_ADC_LINE_L            0u
+#define XRP_ADC_LINE_R            1u
+
+#define XRP_PIN_BUTTON           22u   /* active low, internal pull-up */
+#define XRP_PIN_VIN_MEASURE      28u
+#define XRP_ADC_VIN               2u
+
+#endif
+
+/* Everything below is the same on both controllers. */
+
+/* ---- Motors ------------------------------------------------------------- */
 /* Left and motor 3 are mounted mirrored, so their direction is flipped
  * (XRPLib get_default_encoded_motor: flip_dir=True for index 1 and 3). */
 #define XRP_MOTOR_L_FLIP        true
@@ -50,17 +131,12 @@
 #define XRP_MOTOR_3_FLIP        true
 #define XRP_MOTOR_4_FLIP        false
 
-/* Motor PWM frequency.  XRPLib uses 50 Hz; the DRV8835 accepts up to
- * 250 kHz, and 20 kHz is above hearing.  Change here if testing shows
+/* Motor PWM frequency.  XRPLib uses 50 Hz; both drivers accept 20 kHz, which
+ * is above hearing.  Change here if testing shows
  * poor low-speed torque. */
 #define XRP_MOTOR_PWM_HZ      20000u
 
 /* ---- Encoders: quadrature A/B, decoded by PIO -------------------------- */
-#define XRP_PIN_ENC_L_A           4u   /* B = A + 1 (PIO reads 2 adjacent pins) */
-#define XRP_PIN_ENC_R_A          12u
-#define XRP_PIN_ENC_3_A           0u
-#define XRP_PIN_ENC_4_A           8u
-
 /* 12 counts per motor-shaft revolution x 48.75:1 gearbox
  * ((30/14)*(28/16)*(36/9)*(26/8)) = 585 counts per wheel revolution. */
 #define XRP_ENC_COUNTS_PER_MOTOR_REV  12.0f
@@ -73,30 +149,12 @@
 #define XRP_PI                    3.14159265f
 #define XRP_WHEEL_CIRC_CM        (XRP_PI * XRP_WHEEL_DIAMETER_CM)
 
-/* ---- Servos: 50 Hz, 500 us + 10 us/degree, 0..200 degrees -------------- */
-#define XRP_PIN_SERVO_1          16u
-#define XRP_PIN_SERVO_2          17u   /* kit servo (the lever) is on Servo 2 */
-
-/* ---- I2C1: LSM6DSO IMU and the Qwiic connector ------------------------- */
-#define XRP_PIN_I2C_SDA          18u
-#define XRP_PIN_I2C_SCL          19u
+/* ---- I2C1: LSM6DSO IMU ------------------------------------------------- */
 #define XRP_I2C_HZ           400000u
-#define XRP_IMU_ADDR           0x6Bu   /* 0x6A if the address jumper is cut */
+#define XRP_IMU_ADDR           0x6Bu
+#define XRP_IMU_ADDR_ALT       0x6Au   /* with the address jumper cut */
 
-/* ---- HC-SR04 ultrasonic rangefinder ------------------------------------ */
-#define XRP_PIN_RANGE_TRIGGER    20u
-#define XRP_PIN_RANGE_ECHO       21u
-
-/* ---- Reflectance (line) sensor, analog --------------------------------- */
-#define XRP_PIN_LINE_L           26u   /* ADC0 */
-#define XRP_PIN_LINE_R           27u   /* ADC1 */
-#define XRP_ADC_LINE_L            0u
-#define XRP_ADC_LINE_R            1u
-
-/* ---- Board ------------------------------------------------------------- */
-#define XRP_PIN_BUTTON           22u   /* active low, internal pull-up */
-#define XRP_PIN_VIN_MEASURE      28u   /* ADC2 */
-#define XRP_ADC_VIN               2u
+/* ---- Battery ------------------------------------------------------------ */
 #define XRP_VIN_FULL_SCALE_V     14.0f /* XRPLib: read_u16() / (65536/14) */
 #define XRP_VIN_MOTORS_MIN_V      4.272f
 

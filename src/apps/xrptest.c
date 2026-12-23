@@ -138,7 +138,7 @@ static tres_t t_board(void)
 {
     float v = board_get_battery_voltage();
     shell_print("  battery %.2f V\r\n", D(v));
-    shell_println("  blinking the Pico W LED 3 times");
+    shell_println("  blinking the LED 3 times");
     board_led_blink(3u, 400u);
     shell_print("  control loop: %u loops, worst period %u us (target %u)\r\n",
                 (unsigned)control_loop_count(), (unsigned)control_max_period_us(),
@@ -161,7 +161,7 @@ static tres_t t_imu(void)
     uint8_t id = imu_who_am_i();
     shell_print("  WHO_AM_I 0x%02X (expect 0x%02X)\r\n", (unsigned)id,
                 (unsigned)XRP_IMU_WHO_AM_I_VALUE);
-    if (id != XRP_IMU_WHO_AM_I_VALUE) { return fail("IMU not found on I2C1 @0x6B"); }
+    if (id != XRP_IMU_WHO_AM_I_VALUE) { return fail("IMU not found on I2C1 @0x6B or 0x6A"); }
     if (!imu_is_ok()) { return fail("IMU init failed"); }
 
     shell_println("  keep the robot still...");
@@ -306,7 +306,7 @@ static tres_t t_range(void)
         float d = range_median(7);
         shell_print("  measured %.1f cm (median of 7)\r\n", D(d));
         if (d < 0.0f) {
-            res = fail("no echo (check TRIG GPIO20 / ECHO GPIO21)");
+            res = fail("no echo (check the rangefinder cable)");
         } else if (fabsf_(d - targets[i]) > 3.0f) {
             res = fail("distance off by more than 3 cm");
         }

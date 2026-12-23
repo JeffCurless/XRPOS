@@ -48,12 +48,16 @@ static bool load_program(void)
     if (s_tried) { return s_pio != NULL; }
     s_tried = true;
 
-    PIO blocks[] = { pio0, pio1 };
-    for (uint32_t i = 0; i < 2u; i++) {
-        if (pio_can_add_program(blocks[i], &quadrature_program) &&
-            block_has_free_sms(blocks[i], ENCODERS_PER_BLOCK)) {
-            pio_add_program(blocks[i], &quadrature_program);
-            s_pio = blocks[i];
+    for (uint i = 0; i < NUM_PIOS; i++) {
+        PIO block = pio_get_instance(i);
+#if PICO_PIO_USE_GPIO_BASE
+        /* A block sees GPIO 0-31 or 16-47; the encoders need the first. */
+        if (pio_get_gpio_base(block) != 0u) { continue; }
+#endif
+        if (pio_can_add_program(block, &quadrature_program) &&
+            block_has_free_sms(block, ENCODERS_PER_BLOCK)) {
+            pio_add_program(block, &quadrature_program);
+            s_pio = block;
             return true;
         }
     }

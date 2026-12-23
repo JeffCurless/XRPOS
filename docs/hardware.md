@@ -2,11 +2,11 @@
 
 The XRP Beta controller is a SparkFun board with a **Raspberry Pi Pico W**
 (RP2040 + CYW43 WiFi) soldered on.  The later "XRP Controller" (RP2350)
-uses different pins: do not mix the two.
+uses different pins: do not mix the two. Its map is
+[below](#sparkfun-xrp-controller-rp2350).
 
-XRPOS supports only the Beta controller for now. Support for the SparkFun
-XRP Controller (RP2350) is planned but not written yet: this map, and
-`src/xrp/xrp_board.h`, describe the Beta only.
+XRPOS supports only the Beta controller for now. It builds for the SparkFun
+XRP Controller, but has not run on one: see [`sparkfun-xrp.md`](sparkfun-xrp.md).
 
 All of these numbers live in one place in code: `src/xrp/xrp_board.h`.
 
@@ -42,7 +42,35 @@ All of these numbers live in one place in code: `src/xrp/xrp_board.h`.
 - XRPLib drives the motors at 50 Hz. XRPOS uses 20 kHz, which is silent;
   the DRV8835 accepts up to 250 kHz. The value is `XRP_MOTOR_PWM_HZ`.
 
-## Resource use
+## SparkFun XRP Controller (RP2350)
+**Not tested on a robot yet.** From MicroPython's pin table and SparkFun's hardware overview.
+
+| Function | GPIO | Notes |
+|---|---|---|
+| Left motor IN1 / IN2 | 34 / 35 | DRV8411A, PWM on both inputs; direction flipped |
+| Right motor IN1 / IN2 | 32 / 33 | |
+| Motor 3 IN1 / IN2 | 20 / 21 | direction flipped |
+| Motor 4 IN1 / IN2 | 10 / 11 | |
+| Left / right encoder A, B | 30, 31 / 24, 25 | PIO quadrature |
+| Motor 3 / 4 encoder A, B | 22, 23 / 2, 3 | |
+| Servo 1 / 2 / 3 / 4 | 6 / 9 / 7 / 8 | kit servo on **Servo 2**; 3 and 4 not used |
+| I2C1 SDA / SCL | 38 / 39 | LSM6DSO IMU (bus from XRPLib); Qwiic 1 |
+| I2C0 SDA / SCL | 4 / 5 | Qwiic 0; not used |
+| Rangefinder TRIG / ECHO | 0 / 1 | |
+| Line sensor L / R | 44 / 45 | ADC4 / ADC5 |
+| User button | 36 | active low, pull-up |
+| Battery voltage | 46 | ADC6, same scale as the Beta |
+| Motor current L / R / 3 / 4 | 40 / 43 / 41 / 42 | not used |
+| RGB LED (WS2812) | 37 | not used |
+| LED | radio WL_GPIO0 | as on the Beta |
+| Radio (RM2) | 26-29 | WiFi and Bluetooth |
+| PSRAM chip select | 47 | 8 MB, not used |
+
+The DRV8411A brakes with both inputs high and coasts with both low. XRPOS holds the
+driving input high and pulses the other low, so the motor brakes between pulses, as in the
+Beta's PHASE/ENABLE mode. XRPLib coasts between pulses instead.
+
+## Resource use (Beta)
 | Resource | User |
 |---|---|
 | PIO | The CYW43 driver claims one state machine at boot. The encoders load one copy of `quadrature.pio` (28 instructions, must sit at offset 0) into whichever PIO block still has room, and use 4 state machines. |
@@ -52,6 +80,8 @@ All of these numbers live in one place in code: `src/xrp/xrp_board.h`.
 | Threads | `xrp-ctl` at priority 1 in the kernel process, period 10 ms. |
 
 ## Sources
-- MicroPython `ports/rp2/boards/SPARKFUN_XRP_CONTROLLER_BETA/pins.csv`
+- MicroPython `ports/rp2/boards/SPARKFUN_XRP_CONTROLLER_BETA/pins.csv` and
+  `SPARKFUN_XRP_CONTROLLER/pins.csv`
+- https://docs.sparkfun.com/SparkFun_XRP_Controller/hardware_overview/
 - https://docs.sparkfun.com/SparkFun_XRP_Controller/hardware_overview_beta/
 - https://github.com/Open-STEM/XRP_MicroPython (`XRPLib/`)

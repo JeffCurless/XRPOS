@@ -1,8 +1,9 @@
 cmake_minimum_required(VERSION 3.18)   # 3.18: TARGET_DIRECTORY below
 
 # ---------------------------------------------------------------------------
-# XRPOS — robot OS for the XRP Beta controller (Raspberry Pi Pico W), built
-# on picoOS (git submodule).  See README.md and docs/.
+# XRPOS — robot OS for the XRP Beta controller (Raspberry Pi Pico W) and, not
+# tested on a robot yet, the SparkFun XRP Controller (RP2350).  Built on
+# picoOS (git submodule).  See README.md and docs/.
 # ---------------------------------------------------------------------------
 
 # Board name aliases — mirrors picoOS/CMakeLists.txt.  Required here because
@@ -12,8 +13,13 @@ if(NOT PICO_BOARD)
 elseif(PICO_BOARD STREQUAL "picow")
     set(PICO_BOARD "pico_w" CACHE STRING "" FORCE)
 endif()
-if(NOT PICO_BOARD STREQUAL "pico_w")
-    message(FATAL_ERROR "XRPOS targets the XRP Beta controller (pico_w) only, not '${PICO_BOARD}'")
+# src/xrp/xrp_board.h picks its pin map by XRP_BOARD_RP2350.
+if(PICO_BOARD STREQUAL "pico_w")
+    set(XRP_BOARD_RP2350 0)
+elseif(PICO_BOARD STREQUAL "sparkfun_xrp_controller")
+    set(XRP_BOARD_RP2350 1)
+else()
+    message(FATAL_ERROR "XRPOS runs on pico_w (XRP Beta) and sparkfun_xrp_controller, not '${PICO_BOARD}'")
 endif()
 
 # -Os by default — mirrors picoOS/CMakeLists.txt.  Must precede the SDK import.
@@ -33,7 +39,7 @@ pico_sdk_init()
 # ---------------------------------------------------------------------------
 # picoOS configuration.
 #
-# The XRP Beta has no Display Pack and never will: the Display Pack's LED
+# An XRP has no Display Pack and never will: on the Beta the Display Pack's LED
 # (GPIO 6-8) and buttons (GPIO 12-15) would land on the motor and encoder
 # pins, so the display is forced off here, not left to a -D flag.
 #
@@ -84,7 +90,7 @@ set(PICOOS_APP_INCLUDE_DIRS
 # XRPOS version — read from VERSION at the repo root.
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" XRPOS_VERSION)
 string(STRIP "${XRPOS_VERSION}" XRPOS_VERSION)
-add_compile_definitions(XRPOS_VERSION="${XRPOS_VERSION}")
+add_compile_definitions(XRPOS_VERSION="${XRPOS_VERSION}" XRP_BOARD_RP2350=${XRP_BOARD_RP2350})
 
 add_subdirectory(picoOS/src)
 
@@ -107,3 +113,8 @@ pico_generate_pio_header(picoos ${XRP_SRC}/xrp/quadrature.pio)
 set_source_files_properties(${PICOOS_APP_SOURCES}
     TARGET_DIRECTORY picoos
     PROPERTIES COMPILE_OPTIONS "${PICOOS_WARNINGS}")
+
+# The RP2350's FPU can fuse a*b+c into one rounding.  The interpreter must give
+# the same numbers as studio/xrpstudio/vm.py, so it may not.
+set_property(SOURCE ${XRP_SRC}/vm/xvm.c TARGET_DIRECTORY picoos
+    APPEND PROPERTY COMPILE_OPTIONS -ffp-contract=off)

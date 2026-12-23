@@ -33,7 +33,7 @@
 #define SPEED_ALPHA    0.3f      /* EMA weight of the newest speed sample */
 
 void encoded_motor_init(xrp_encoded_motor_t *m, const char *name,
-                        uint32_t phase_pin, uint32_t enable_pin,
+                        uint32_t in1_pin, uint32_t in2_pin,
                         uint32_t enc_pin_a, bool flip)
 {
     m->name       = name;
@@ -47,7 +47,7 @@ void encoded_motor_init(xrp_encoded_motor_t *m, const char *name,
     m->speed_pid.max_integral = DEF_MAX_I;
     m->speed_pid.max_output   = 1.0f;
 
-    motor_init(&m->motor, phase_pin, enable_pin, flip);
+    motor_init(&m->motor, in1_pin, in2_pin, flip);
     /* The encoder turns with the motor, so it takes the same flip. */
     (void)encoder_init(&m->enc, enc_pin_a, flip);
     m->prev_counts = encoder_get_raw(&m->enc);

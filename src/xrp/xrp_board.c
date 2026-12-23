@@ -118,19 +118,19 @@ void xrp_init(void)
     TRACE("motors");
     /* Motors + encoders (motors start braked: ENABLE low). */
     encoded_motor_init(&xrp_left_motor,  "left",
-                       XRP_PIN_MOTOR_L_PHASE, XRP_PIN_MOTOR_L_ENABLE,
+                       XRP_PIN_MOTOR_L_IN1, XRP_PIN_MOTOR_L_IN2,
                        XRP_PIN_ENC_L_A, XRP_MOTOR_L_FLIP);
     TRACE("right");
     encoded_motor_init(&xrp_right_motor, "right",
-                       XRP_PIN_MOTOR_R_PHASE, XRP_PIN_MOTOR_R_ENABLE,
+                       XRP_PIN_MOTOR_R_IN1, XRP_PIN_MOTOR_R_IN2,
                        XRP_PIN_ENC_R_A, XRP_MOTOR_R_FLIP);
     TRACE("m3");
     encoded_motor_init(&xrp_motor3, "m3",
-                       XRP_PIN_MOTOR_3_PHASE, XRP_PIN_MOTOR_3_ENABLE,
+                       XRP_PIN_MOTOR_3_IN1, XRP_PIN_MOTOR_3_IN2,
                        XRP_PIN_ENC_3_A, XRP_MOTOR_3_FLIP);
     TRACE("m4");
     encoded_motor_init(&xrp_motor4, "m4",
-                       XRP_PIN_MOTOR_4_PHASE, XRP_PIN_MOTOR_4_ENABLE,
+                       XRP_PIN_MOTOR_4_IN1, XRP_PIN_MOTOR_4_IN2,
                        XRP_PIN_ENC_4_A, XRP_MOTOR_4_FLIP);
 
     /* Sensors and servos */

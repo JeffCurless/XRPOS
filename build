@@ -15,8 +15,10 @@
 #
 # Usage:
 #   ./build           build for the XRP Beta controller (Pico W)
+#   ./build rp2350    build for the SparkFun XRP Controller (not tested on a robot yet)
+#   ./build all       both
 #
-# The XRP Beta has no Display Pack, so only the no-display (ND) variant
+# An XRP has no Display Pack, so only the no-display (ND) variant
 # is built.  Set PICO_SDK_PATH if the SDK is not at ~/workspace/pico-sdk.
 
 cd "$(dirname "$0")" || exit 1
@@ -33,11 +35,12 @@ JOBS="$(nproc)"
 BUILDS="builds"
 XRPOS_VERSION="$(tr -d '[:space:]' < VERSION)"
 BUILD_TYPE="${BUILD_TYPE:-MinSizeRel}"
-BOARD="picow"
 
 case "${1:-}" in
-    ""|pico|picow) ;;
-    *) echo "Usage: $0 [picow]" >&2; exit 1 ;;
+    ""|pico|picow) BOARDS="picow" ;;
+    rp2350)        BOARDS="rp2350" ;;
+    all)           BOARDS="picow rp2350" ;;
+    *) echo "Usage: $0 [picow|rp2350|all]" >&2; exit 1 ;;
 esac
 
 if [ ! -f picoOS/src/CMakeLists.txt ]; then
@@ -46,9 +49,12 @@ if [ ! -f picoOS/src/CMakeLists.txt ]; then
 fi
 
 mkdir -p kits "$BUILDS"
+for BOARD in $BOARDS; do
+sdk_board="$BOARD"
+[ "$BOARD" = rp2350 ] && sdk_board="sparkfun_xrp_controller"
 dir="$BUILDS/${BOARD}_ND"
 echo "--- ${BOARD} / ND ---"
-cmake -B "$dir" -DPICO_SDK_PATH="$SDK" -DPICO_BOARD="$BOARD" \
+cmake -B "$dir" -DPICO_SDK_PATH="$SDK" -DPICO_BOARD="$sdk_board" \
       -DCMAKE_BUILD_TYPE="$BUILD_TYPE" || { echo "BUILD FAILED: cmake" >&2; exit 1; }
 make -j"$JOBS" -C "$dir" || { echo "BUILD FAILED: make" >&2; exit 1; }
 
@@ -67,6 +73,7 @@ echo "Firmware: $((used / 1024)) KB of 1024 KB"
 uf2=$(ls -t "$dir"/picoOS/src/*.uf2 2>/dev/null | head -1)   # newest: old versions linger
 [ -z "$uf2" ] && { echo "ERROR: no .uf2 found in $dir/picoOS/src/" >&2; exit 1; }
 cp -f "$uf2" "kits/xrpos-${BOARD}-${XRPOS_VERSION}.uf2"
+done
 
 echo ""
 echo "Done. XRPOS v${XRPOS_VERSION} — kits/ contents:"
