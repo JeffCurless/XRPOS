@@ -24,18 +24,17 @@ Date: \rule{1in}{.4pt}\quad Floor: \rule{1.9in}{.4pt}\quad XRPOS: \rule{.6in}{.4
 \begin{multicols}{3}\raggedright
 \hd{Once for each robot}
 \begin{enumerate}
-  \item Copy off any programs you want to keep. Flashing replaces the robot's software.
-  \item Hold BOOTSEL, plug in USB, and copy \texttt{xrpos-picow-0.4.8.uf2} to the drive that appears.
-  \item In Studio: \textbf{Connect}, then \textbf{Robot > WiFi...} Label the robot with its name and password.
-  \item Fresh batteries. Unplug USB, join the robot's WiFi, \textbf{Connect}.
+  \item Same XRPOS on every robot. In Studio: \textbf{Connect}, then \textbf{Help > Robot info}. Write the version above.
+  \item Fresh batteries, power switch on. Label the robot with its name (\textbf{Robot > WiFi...} shows it).
+  \item Mark the front edge of both wheels. Use the same marks and floor for every robot.
 \end{enumerate}
 \columnbreak
 \hd{Drive and square: robot\_tests.py}
 \begin{enumerate}
-  \item Mark the front edge of both wheels. Use the same marks for every robot.
-  \item \textbf{Send and run}, then press the robot's button to start. Keep it still until Studio says Ready.
-  \item Press once for each run, hands off: 3 drives, then 3 squares. Measure, then put it back on the marks.
-  \item Copy yaw from Studio. To stop: hold the button for a second.
+  \item USB in, \textbf{Send and run}, press the robot's button to start. Light on: ready. Unplug USB.
+  \item Press once for each run, hands off: 3 drives, then 3 squares. Light on: measure, put it back on the marks.
+  \item Light blinking: plug USB in, \textbf{Connect}, copy the yaws. Do not switch off or press the button first.
+  \item To stop early: hold the button for a second.
 \end{enumerate}
 \columnbreak
 \hd{Turns: turncal}
