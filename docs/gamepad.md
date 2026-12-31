@@ -93,17 +93,22 @@ The robot stops:
 | `drive forget` | Forget the controller |
 | `drive on` / `drive off` | Let the controller drive, or not (on after every start) |
 | `xrp gamepad [n]` | Print the sticks and buttons n times, 5 a second |
-| `gamepad [status\|pair\|cancel\|forget\|watch [s]]` | picoOS's own view, with more detail |
+| `gamepad [status\|pair\|cancel\|forget\|watch [s]]` | The Bluetooth side, with more detail |
 | `run xrptest gamepad` | Test the controller (see `docs/testing.md`) |
 
 ## How it works
 
-- picoOS (`picoOS/src/kernel/gamepad.c`, turned on by `set(PICOOS_GAMEPAD ON)`
-  in `CMakeLists.txt`) does the Bluetooth part:
+- `src/xrp/gamepad.c` does the Bluetooth part, on top of picoOS (it was in
+  picoOS itself until XRPOS 0.6.5):
   - pairing, keeping the bond in the flash bank, and reconnecting;
   - decoding every controller into the same stick, trigger and button layout.
   The buttons are named by position, as on an Xbox controller, so "A" is
   always the bottom face button.
+- `src/xrp/xrp_btstack_config.h` gives BTstack room for the connection. picoOS
+  alone only scans.
+- While a controller is being paired, `bt scan` refuses. `bt off` turns the
+  controller off too; after `bt on` it reconnects.
+- `/dev/gamepad`: one read gives one `gamepad_state_t`.
 - `src/apps/drive.c` turns the sticks into wheel efforts with
   `drivetrain_arcade()`. It runs as the `drive` thread from boot.
   - It reads the XRP button with `board_button_peek()`, which does not start

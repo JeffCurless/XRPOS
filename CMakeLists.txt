@@ -52,8 +52,9 @@ set(PICOOS_DISPLAY_SHELL  OFF)
 set(PICOOS_LED_ENABLE     OFF)
 set(PICOOS_LED_SHELL      OFF)
 set(PICOOS_INCLUDE_DEMO_APPS OFF)
-# Bluetooth game controller (picoOS kernel/gamepad.c), for `drive`.
-set(PICOOS_GAMEPAD        ON)
+# The Bluetooth game controller (src/xrp/gamepad.c) needs connections; picoOS
+# on its own only scans.
+set(PICOOS_BTSTACK_CONFIG ${CMAKE_CURRENT_SOURCE_DIR}/src/xrp/xrp_btstack_config.h)
 
 # Absolute paths are required — picoOS/src resolves relative paths against
 # its own source directory.  Everything that runs on the XRP lives in src/.
@@ -70,6 +71,7 @@ set(XRP_LIB_SOURCES
     ${XRP_SRC}/xrp/servo.c
     ${XRP_SRC}/xrp/imu.c
     ${XRP_SRC}/xrp/control.c
+    ${XRP_SRC}/xrp/gamepad.c
     ${XRP_SRC}/xrp/net.c
     ${XRP_SRC}/xrp/xrp_shell.c
 )

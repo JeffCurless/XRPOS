@@ -14,7 +14,7 @@
 /*
  * drive.c — drive the XRP with a Bluetooth game controller.
  *
- * The controller itself is picoOS's (kernel/gamepad.h): it pairs, reconnects
+ * The controller itself is in xrp/gamepad.h: it pairs, reconnects
  * and decodes.  This file turns sticks into wheel efforts, with no laptop:
  *
  *   Pair      hold the XRP button for 3 s (the LED blinks), and put the
@@ -46,7 +46,7 @@
 #include "drive.h"
 #include "prog.h"
 #include "xrp/xrp.h"
-#include "kernel/gamepad.h"
+#include "xrp/gamepad.h"
 #include "kernel/syscall.h"
 #include "kernel/task.h"
 #include "shell/shell.h"

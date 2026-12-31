@@ -32,7 +32,7 @@
 #include "vm/xvm.h"
 #include "xrp/net.h"
 #include "drive.h"
-#include "kernel/gamepad.h"
+#include "xrp/gamepad.h"
 #include "xrp/xrp.h"
 #include "kernel/syscall.h"
 #include "kernel/mem.h"
