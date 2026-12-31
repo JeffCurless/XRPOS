@@ -22,7 +22,7 @@
 
 #include "xrp/xrp.h"
 #include "xrp/xrp_shell.h"
-#include "kernel/gamepad.h"
+#include "xrp/gamepad.h"
 #include "kernel/syscall.h"
 #include "shell/shell.h"
 

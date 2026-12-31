@@ -17,6 +17,7 @@
 #include "demos.h"
 #include "prog.h"
 #include "drive.h"
+#include "xrp/gamepad.h"
 #include "xrp/net.h"
 #include "xrp/xrp_shell.h"
 #include "shell/shell.h"
@@ -37,6 +38,7 @@ const int app_table_size = (int)(sizeof(app_table) / sizeof(app_table[0]));
 void picoos_project_init(void)
 {
     xrp_shell_register();
+    gamepad_register();
     net_init();
     prog_init();
     drive_init();
